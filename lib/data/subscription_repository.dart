@@ -1,19 +1,8 @@
 import 'dart:typed_data';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../presentation/shop_controller.dart';
-
 typedef BillingRow = Map<String, dynamic>;
-
-final subscriptionRepositoryProvider = Provider((ref) {
-  ref.watch(signedInUserProvider);
-  return SubscriptionRepository(Supabase.instance.client);
-});
-final subscriptionOverviewProvider = FutureProvider(
-  (ref) => ref.watch(subscriptionRepositoryProvider).load(),
-);
 
 class SubscriptionOverview {
   const SubscriptionOverview({

@@ -1,4 +1,4 @@
-package com.example.sai_mate
+package com.jacy.saimate
 
 import io.flutter.embedding.android.FlutterActivity
 

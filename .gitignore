@@ -49,3 +49,7 @@ app.*.map.json
 
 # Local Supabase debug configuration
 /config/dev.json
+
+# Private Android release identity
+/android/keystores/
+/android/key.properties

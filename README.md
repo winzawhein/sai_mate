@@ -91,3 +91,45 @@ For the existing relay test build:
 ```sh
 flutter build apk --release --dart-define=SUPABASE_URL=https://sai-mate-api.winzawhein214199667.workers.dev
 ```
+
+## App structure and Android release identity
+
+The entry point in `lib/main.dart` initializes Supabase and launches `lib/app.dart`.
+Themes, palette, and shared error formatting are in `lib/core/`. Presentation is
+organized into `auth`, `shell`, `dashboard`, `account`, `catalog`, `entry`, `widgets`,
+and `billing` directories. Existing cart, reports, data repositories, and domain
+models remain separate. `presentation/subscription_page.dart` is a compatibility
+export; new billing screens should import their specific feature module.
+
+Billing configuration uses a separate Riverpod async provider for each tab. A
+loading payment-account request never retains plan rows, or vice versa. The
+selector keeps equal-width segments and stable text styling. Regression tests
+cover delayed responses, switching back, stale completions, retry, and dimensions.
+
+Android's application ID and namespace are **com.jacy.saimate**. The Dart package
+name remains `sai_mate`; iOS/macOS identifiers are unchanged. Version is 1.0.1+2.
+This Android ID installs separately from the old `com.example.sai_mate` app.
+Sign in to access the same server-side shop. Local unsynced records do not transfer
+between package IDs: synchronize the old app before uninstalling it.
+
+Release signing uses:
+
+- `android/keystores/sai-mate-release.jks`
+- `android/key.properties` (alias, path, and generated passwords)
+
+Both are private local files, ignored by Git, with owner-only file permissions.
+**Back up both securely.** Keep this signing identity for future direct APK updates;
+never regenerate it merely because a build fails. Builds use a dedicated release
+signing configuration and do not fall back to the debug key. Debug builds continue
+to use the normal development signing configuration.
+
+`python3 tool/create_release_keystore.py` creates signing files only for a first
+release and refuses to overwrite existing files. A new checkout should restore
+its backed-up signing files instead of generating a different identity. For Play
+Store distribution, configure Play App Signing separately.
+
+Build the relay-enabled Android release:
+
+```sh
+flutter build apk --release --dart-define=SUPABASE_URL=https://sai-mate-api.winzawhein214199667.workers.dev
+```
