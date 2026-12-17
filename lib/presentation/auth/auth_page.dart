@@ -1,7 +1,9 @@
+import 'package:sai_mate/presentation/widgets/ledger_art.dart';
+import 'package:sai_mate/core/ledger_language.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:sai_mate/core/app_style.dart';
+
 import 'package:sai_mate/core/app_error.dart';
 import 'package:sai_mate/presentation/shell/app_shell.dart';
 import 'package:sai_mate/presentation/entry/entry_sheet.dart';
@@ -19,7 +21,11 @@ class AuthGate extends ConsumerWidget {
           value.session == null ? const LoginPage() : const AppShell(),
       loading: () =>
           const Scaffold(body: Center(child: CircularProgressIndicator())),
-      error: (e, _) => Scaffold(body: Center(child: Text(e.toString()))),
+      error: (e, _) => Scaffold(
+        body: Center(
+          child: Text(AppErrorMessage.from(e, english: context.english)),
+        ),
+      ),
     );
   }
 }
@@ -53,160 +59,193 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final register = ref.watch(registerProvider);
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: AutofillGroup(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        const CircleAvatar(
-                          radius: 28,
-                          backgroundColor: accent,
-                          child: Icon(
-                            Icons.storefront_rounded,
-                            color: ink,
-                            size: 28,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        const Expanded(
-                          child: Text(
-                            'ဆိုင်မိတ်',
-                            style: TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                        IconButton.filledTonal(
-                          tooltip: 'Light / Dark',
-                          onPressed: withLightImpact(
-                            () => ref
-                                .read(themeModeProvider.notifier)
-                                .setDark(
-                                  Theme.of(context).brightness !=
-                                      Brightness.dark,
-                                ),
-                          ),
-                          icon: Icon(
-                            Theme.of(context).brightness == Brightness.dark
-                                ? Icons.light_mode_outlined
-                                : Icons.dark_mode_outlined,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 40),
-                    Text(
-                      register ? 'ဆိုင်အသစ် ဖွင့်မည်' : 'ပြန်လည်ကြိုဆိုပါတယ်',
-                      style: const TextStyle(
-                        fontSize: 27,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      register
-                          ? 'သင့်ဆိုင်ကို တစ်နေရာတည်းမှ စီမံပါ။'
-                          : 'သင့်ဆိုင်အကောင့်သို့ ဝင်ရောက်ပါ။',
-                      style: TextStyle(color: colors.onSurfaceVariant),
-                    ),
-                    const SizedBox(height: 24),
-                    Container(
-                      padding: const EdgeInsets.all(22),
-                      decoration: BoxDecoration(
-                        color: appRaisedSurface(context),
-                        borderRadius: BorderRadius.circular(28),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+      body: DecoratedBox(
+        decoration: BoxDecoration(color: colors.surface),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: AutofillGroup(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
                         children: [
-                          if (register) ...[
-                            FormFieldBox(controller: name, label: 'အမည်'),
-                            FormFieldBox(controller: shop, label: 'ဆိုင်အမည်'),
-                          ],
-                          const SizedBox(height: 12),
-                          TextField(
-                            controller: email,
-                            keyboardType: TextInputType.emailAddress,
-                            autofillHints: const [AutofillHints.email],
-                            textInputAction: TextInputAction.next,
-                            decoration: const InputDecoration(
-                              labelText: 'အီးမေးလ်',
-                              prefixIcon: Icon(Icons.alternate_email_rounded),
+                          const LanguageChoice(compact: true),
+                          IconButton(
+                            tooltip: context.tr(
+                              'အလင်း / အမှောင်',
+                              'Light / Dark',
                             ),
-                          ),
-                          const SizedBox(height: 18),
-                          TextField(
-                            controller: password,
-                            obscureText: _hidePassword,
-                            autofillHints: [
-                              register
-                                  ? AutofillHints.newPassword
-                                  : AutofillHints.password,
-                            ],
-                            onSubmitted: (_) {
-                              if (!_busy) _submit(register);
-                            },
-                            decoration: InputDecoration(
-                              labelText: 'စကားဝှက်',
-                              prefixIcon: const Icon(
-                                Icons.lock_outline_rounded,
-                              ),
-                              suffixIcon: IconButton(
-                                tooltip: _hidePassword
-                                    ? 'Show password'
-                                    : 'Hide password',
-                                onPressed: withLightImpact(
-                                  () => setState(
-                                    () => _hidePassword = !_hidePassword,
-                                  ),
-                                ),
-                                icon: Icon(
-                                  _hidePassword
-                                      ? Icons.visibility_outlined
-                                      : Icons.visibility_off_outlined,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 26),
-                          FilledButton(
                             onPressed: withLightImpact(
-                              _busy ? null : () => _submit(register),
+                              () => ref
+                                  .read(themeModeProvider.notifier)
+                                  .setDark(
+                                    Theme.of(context).brightness !=
+                                        Brightness.dark,
+                                  ),
                             ),
-                            child: _busy
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : Text(register ? 'အကောင့်ဖွင့်မည်' : 'ဝင်မည်'),
+                            icon: Icon(
+                              Theme.of(context).brightness == Brightness.dark
+                                  ? Icons.light_mode_outlined
+                                  : Icons.dark_mode_outlined,
+                            ),
                           ),
                         ],
                       ),
-                    ),
-                    const SizedBox(height: 18),
-                    TextButton(
-                      onPressed: withLightImpact(
-                        _busy
-                            ? null
-                            : () => ref.read(registerProvider.notifier).state =
-                                  !register,
+                      Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          const Positioned(
+                            right: 0,
+                            top: 0,
+                            child: Blossom(width: 104),
+                          ),
+                          Column(
+                            children: [
+                              LedgerSeal(size: register ? 48 : 78),
+                              const SizedBox(height: 16),
+                              const Text(
+                                'Sai Mate',
+                                style: TextStyle(
+                                  fontFamily: 'serif',
+                                  fontSize: 36,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                      child: Text(
-                        register ? 'အကောင့်ရှိပြီးသား' : 'အကောင့်အသစ်ဖွင့်မည်',
+                      const SizedBox(height: 6),
+                      Text(
+                        register
+                            ? context.tr('ဆိုင်အသစ် ဖွင့်မည်', 'Open a shop')
+                            : context.tr(
+                                'သင့်ဆိုင်အကောင့်သို့ ဝင်ရောက်ပါ။',
+                                'Sign in to your shop',
+                              ),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: colors.onSurfaceVariant),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 24),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (register) ...[
+                              FormFieldBox(
+                                controller: name,
+                                label: context.tr('အမည်', 'Name'),
+                              ),
+                              FormFieldBox(
+                                controller: shop,
+                                label: context.tr('ဆိုင်အမည်', 'Shop name'),
+                              ),
+                            ],
+                            const SizedBox(height: 12),
+                            TextField(
+                              controller: email,
+                              keyboardType: TextInputType.emailAddress,
+                              autofillHints: const [AutofillHints.email],
+                              textInputAction: TextInputAction.next,
+                              decoration: InputDecoration(
+                                labelText: context.tr('အီးမေးလ်', 'Email'),
+                                prefixIcon: Icon(Icons.mail_outline),
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            TextField(
+                              controller: password,
+                              obscureText: _hidePassword,
+                              autofillHints: [
+                                register
+                                    ? AutofillHints.newPassword
+                                    : AutofillHints.password,
+                              ],
+                              onSubmitted: (_) {
+                                if (!_busy) _submit(register);
+                              },
+                              decoration: InputDecoration(
+                                labelText: context.tr('စကားဝှက်', 'Password'),
+                                prefixIcon: const Icon(
+                                  Icons.lock_outline_rounded,
+                                ),
+                                suffixIcon: IconButton(
+                                  tooltip: _hidePassword
+                                      ? context.tr(
+                                          'စကားဝှက် ပြရန်',
+                                          'Show password',
+                                        )
+                                      : context.tr(
+                                          'စကားဝှက် ဖျောက်ရန်',
+                                          'Hide password',
+                                        ),
+                                  onPressed: withLightImpact(
+                                    () => setState(
+                                      () => _hidePassword = !_hidePassword,
+                                    ),
+                                  ),
+                                  icon: Icon(
+                                    _hidePassword
+                                        ? Icons.visibility_outlined
+                                        : Icons.visibility_off_outlined,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 26),
+                            FilledButton(
+                              onPressed: withLightImpact(
+                                _busy ? null : () => _submit(register),
+                              ),
+                              child: _busy
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : Text(
+                                      register
+                                          ? context.tr(
+                                              'အကောင့်ဖွင့်မည်',
+                                              'Create account',
+                                            )
+                                          : context.tr('ဝင်မည်', 'Sign in'),
+                                    ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      TextButton(
+                        onPressed: withLightImpact(
+                          _busy
+                              ? null
+                              : () =>
+                                    ref.read(registerProvider.notifier).state =
+                                        !register,
+                        ),
+                        child: Text(
+                          register
+                              ? context.tr(
+                                  'အကောင့်ရှိပြီးသား',
+                                  'Already registered? Sign in',
+                                )
+                              : context.tr(
+                                  'အကောင့်အသစ်ဖွင့်မည်',
+                                  'Create account',
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -233,15 +272,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         );
       }
       ref.invalidate(shopProvider);
-    } on AuthException catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.message)));
-      }
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(AppErrorMessage.from(error))));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppErrorMessage.from(error, english: context.english),
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);

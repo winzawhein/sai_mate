@@ -1,3 +1,7 @@
+import '../widgets/ledger_art.dart';
+
+import 'package:sai_mate/core/ledger_language.dart';
+
 import 'billing_providers.dart';
 
 import 'package:flutter/material.dart';
@@ -60,7 +64,7 @@ class _BillingHistoryPageState extends ConsumerState<BillingHistoryPage> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _failure = billingError(e));
+      if (mounted) setState(() => _failure = billingError(context, e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -69,7 +73,12 @@ class _BillingHistoryPageState extends ConsumerState<BillingHistoryPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(widget.review ? 'Payment review' : 'ငွေပေးချေမှု မှတ်တမ်း'),
+      bottom: const LedgerBarRule(),
+      title: Text(
+        widget.review
+            ? context.tr('ငွေပေးချေမှု စစ်ဆေးရန်', 'Payment review')
+            : context.tr('ငွေပေးချေမှု မှတ်တမ်း', 'Payment history'),
+      ),
       actions: [
         IconButton(
           onPressed: _busy ? null : withLightImpact(() => _load(reset: true)),
@@ -84,16 +93,22 @@ class _BillingHistoryPageState extends ConsumerState<BillingHistoryPage> {
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           if (widget.review)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(bottom: 16),
               child: Text(
-                'ငွေလက်ခံအကောင့်တွင် အမှန်တကယ် ဝင်ရောက်သော ပမာဏနှင့် ငွေလွှဲနံပါတ်ကို ပြေစာနှင့် တိုက်စစ်ပြီးမှ အတည်ပြုပါ။',
+                context.tr(
+                  'ငွေလက်ခံအကောင့်တွင် အမှန်တကယ် ဝင်ရောက်သော ပမာဏနှင့် ငွေလွှဲနံပါတ်ကို ပြေစာနှင့် တိုက်စစ်ပြီးမှ အတည်ပြုပါ။',
+                  'Verify the amount and transaction ID against the receiving account before approval.',
+                ),
               ),
             ),
           if (_rows.isEmpty && !_busy && _failure == null)
-            const Padding(
+            Padding(
               padding: EdgeInsets.all(32),
-              child: Text('မှတ်တမ်း မရှိပါ။', textAlign: TextAlign.center),
+              child: Text(
+                context.tr('မှတ်တမ်း မရှိပါ။', 'No records.'),
+                textAlign: TextAlign.center,
+              ),
             ),
           for (final p in _rows)
             PaymentCard(
@@ -116,7 +131,11 @@ class _BillingHistoryPageState extends ConsumerState<BillingHistoryPage> {
           else if (_more || _failure != null)
             OutlinedButton(
               onPressed: withLightImpact(() => _load()),
-              child: Text(_failure == null ? 'ထပ်ကြည့်မည်' : 'ပြန်ကြိုးစားမည်'),
+              child: Text(
+                _failure == null
+                    ? context.tr('ထပ်ကြည့်မည်', 'Load more')
+                    : context.tr('ပြန်ကြိုးစားမည်', 'Retry'),
+              ),
             ),
         ],
       ),

@@ -1,3 +1,8 @@
+import 'package:sai_mate/core/app_error.dart';
+import 'package:sai_mate/core/ledger_language.dart';
+import 'package:sai_mate/presentation/widgets/ledger_art.dart';
+
+import '../core/app_style.dart';
 import 'press_feedback.dart';
 
 import 'package:flutter/material.dart';
@@ -8,7 +13,7 @@ import '../domain/shop_models.dart';
 import 'shop_controller.dart';
 import 'form_chrome.dart';
 
-const _green = Color(0xFFA5EF55);
+const _green = Color(0xffb51d19);
 
 class PurchaseCartController extends StateNotifier<List<CartLine>> {
   PurchaseCartController() : super(const []);
@@ -94,10 +99,10 @@ class PurchaseCartSheet extends ConsumerWidget {
           ),
           child: Column(
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(20, 20, 12, 0),
                 child: FormHeading(
-                  title: 'အဝယ် Cart',
+                  title: context.tr('အဝယ်စာရင်း', 'Purchase cart'),
                   icon: Icons.inventory_rounded,
                 ),
               ),
@@ -107,15 +112,15 @@ class PurchaseCartSheet extends ConsumerWidget {
                   key: ValueKey(revision),
                   initialValue: null,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'ဝယ်မည့်ပစ္စည်း ထည့်ရန်',
+                  decoration: InputDecoration(
+                    labelText: context.tr('ဝယ်မည့်ပစ္စည်း ထည့်ရန်', 'Add item'),
                   ),
                   items: products.values
                       .map(
                         (p) => DropdownMenuItem(
                           value: p.id,
                           child: Text(
-                            '${p.name} · ${NumberFormat('#,##0').format(p.costPrice)} Ks',
+                            '${p.name} · ${NumberFormat('#,##0').format(p.costPrice)} ${context.currency}',
                           ),
                         ),
                       )
@@ -130,9 +135,12 @@ class PurchaseCartSheet extends ConsumerWidget {
               ),
               Expanded(
                 child: cart.isEmpty
-                    ? const Center(
+                    ? Center(
                         child: Text(
-                          'ဝယ်မည့်ပစ္စည်း ထည့်ပါ',
+                          context.tr(
+                            'ဝယ်မည့်ပစ္စည်း ထည့်ပါ',
+                            'Add items to purchase',
+                          ),
                           style: TextStyle(color: Colors.grey),
                         ),
                       )
@@ -149,12 +157,7 @@ class PurchaseCartSheet extends ConsumerWidget {
                 child: SingleChildScrollView(
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surfaceContainerHigh,
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(24),
-                      ),
-                    ),
+                    decoration: shopPanel(context, radius: 12),
                     child: Column(
                       children: [
                         Row(
@@ -164,8 +167,11 @@ class PurchaseCartSheet extends ConsumerWidget {
                                 initialValue: ref.watch(
                                   selectedSupplierProvider,
                                 ),
-                                decoration: const InputDecoration(
-                                  labelText: 'ပစ္စည်းပေးသွင်းသူ',
+                                decoration: InputDecoration(
+                                  labelText: context.tr(
+                                    'ပစ္စည်းပေးသွင်းသူ',
+                                    'Supplier',
+                                  ),
                                 ),
                                 items: (shop?.suppliers ?? const <Supplier>[])
                                     .map(
@@ -186,7 +192,10 @@ class PurchaseCartSheet extends ConsumerWidget {
                             ),
                             const SizedBox(width: 8),
                             IconButton.filledTonal(
-                              tooltip: 'ပေးသွင်းသူအသစ် ထည့်ရန်',
+                              tooltip: context.tr(
+                                'ပေးသွင်းသူအသစ် ထည့်ရန်',
+                                'Add supplier',
+                              ),
                               onPressed: withLightImpact(
                                 () => _addSupplier(context, ref),
                               ),
@@ -194,16 +203,16 @@ class PurchaseCartSheet extends ConsumerWidget {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
+                        const DoubleRule(),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
-                              'စုစုပေါင်း',
+                            Text(
+                              context.tr('စုစုပေါင်း', 'Total'),
                               style: TextStyle(fontWeight: FontWeight.w700),
                             ),
                             Text(
-                              '${NumberFormat('#,##0').format(total)} Ks',
+                              '${NumberFormat('#,##0').format(total)} ${context.currency}',
                               style: const TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.w900,
@@ -216,7 +225,6 @@ class PurchaseCartSheet extends ConsumerWidget {
                           width: double.infinity,
                           child: FilledButton(
                             style: FilledButton.styleFrom(
-                              backgroundColor: _green,
                               padding: const EdgeInsets.all(15),
                             ),
                             onPressed: withLightImpact(
@@ -224,7 +232,9 @@ class PurchaseCartSheet extends ConsumerWidget {
                                   ? null
                                   : () => _checkout(context, ref, cart),
                             ),
-                            child: const Text('အဝယ်အတည်ပြုမည်'),
+                            child: Text(
+                              context.tr('အဝယ်အတည်ပြုမည်', 'Confirm purchase'),
+                            ),
                           ),
                         ),
                       ],
@@ -244,6 +254,7 @@ class PurchaseCartSheet extends ConsumerWidget {
     WidgetRef ref,
     List<CartLine> cart,
   ) async {
+    final english = context.english;
     final messenger = ScaffoldMessenger.of(context);
     try {
       await ref
@@ -255,15 +266,17 @@ class PurchaseCartSheet extends ConsumerWidget {
       if (!context.mounted) return;
       Navigator.pop(context);
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('အဝယ်ပြီးမြောက်ပါပြီ ✓'),
+        SnackBar(
+          content: Text(
+            context.tr('အဝယ်ပြီးမြောက်ပါပြီ ✓', 'Purchase recorded ✓'),
+          ),
           backgroundColor: _green,
         ),
       );
     } catch (error) {
       messenger.showSnackBar(
         SnackBar(
-          content: Text(error.toString()),
+          content: Text(AppErrorMessage.from(error, english: english)),
           backgroundColor: Colors.red.shade800,
         ),
       );
@@ -276,20 +289,24 @@ class PurchaseCartSheet extends ConsumerWidget {
     final submitted = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('ပေးသွင်းသူအသစ်'),
+        title: Text(context.tr('ပေးသွင်းသူအသစ်', 'New supplier')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: name,
               autofocus: true,
-              decoration: const InputDecoration(labelText: 'အမည်'),
+              decoration: InputDecoration(
+                labelText: context.tr('အမည်', 'Name'),
+              ),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: phone,
               keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(labelText: 'ဖုန်းနံပါတ်'),
+              decoration: InputDecoration(
+                labelText: context.tr('ဖုန်းနံပါတ်', 'Phone'),
+              ),
             ),
           ],
         ),
@@ -298,13 +315,13 @@ class PurchaseCartSheet extends ConsumerWidget {
             onPressed: withLightImpact(
               () => Navigator.pop(dialogContext, false),
             ),
-            child: const Text('မလုပ်တော့ပါ'),
+            child: Text(context.tr('မလုပ်တော့ပါ', 'Cancel')),
           ),
           FilledButton(
             onPressed: withLightImpact(
               () => Navigator.pop(dialogContext, true),
             ),
-            child: const Text('ထည့်မည်'),
+            child: Text(context.tr('ထည့်မည်', 'Add')),
           ),
         ],
       ),
@@ -343,8 +360,10 @@ class PurchaseLineTile extends ConsumerWidget {
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 Text(
-                  '${NumberFormat('#,##0').format(line.product.costPrice * line.quantity)} Ks',
-                  style: const TextStyle(color: _green),
+                  '${NumberFormat('#,##0').format(line.product.costPrice * line.quantity)} ${context.currency}',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                 ),
                 TextButton.icon(
                   onPressed: withLightImpact(() => _editCost(context, ref)),
@@ -354,7 +373,7 @@ class PurchaseLineTile extends ConsumerWidget {
                   ),
                   icon: const Icon(Icons.edit_rounded, size: 14),
                   label: Text(
-                    'တစ်ခု ${NumberFormat('#,##0').format(line.product.costPrice)} Ks',
+                    '${context.tr('တစ်ခု', 'Each')} ${NumberFormat('#,##0').format(line.product.costPrice)} ${context.currency}',
                   ),
                 ),
               ],
@@ -378,7 +397,10 @@ class PurchaseLineTile extends ConsumerWidget {
                   .read(purchaseCartProvider.notifier)
                   .change(line.product.id, line.quantity + 1),
             ),
-            icon: const Icon(Icons.add_circle, color: _green),
+            icon: Icon(
+              Icons.add_circle,
+              color: Theme.of(context).colorScheme.primary,
+            ),
           ),
         ],
       ),
@@ -392,23 +414,25 @@ class PurchaseLineTile extends ConsumerWidget {
     final value = await showDialog<int>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text('${line.product.name} ဝယ်ဈေး'),
+        title: Text(
+          '${line.product.name} ${context.tr('ဝယ်ဈေး', 'unit cost')}',
+        ),
         content: TextField(
           controller: controller,
           autofocus: true,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(prefixText: 'Ks '),
+          decoration: InputDecoration(prefixText: '${context.currency} '),
         ),
         actions: [
           TextButton(
             onPressed: withLightImpact(() => Navigator.pop(dialogContext)),
-            child: const Text('မလုပ်တော့ပါ'),
+            child: Text(context.tr('မလုပ်တော့ပါ', 'Cancel')),
           ),
           FilledButton(
             onPressed: withLightImpact(
               () => Navigator.pop(dialogContext, int.tryParse(controller.text)),
             ),
-            child: const Text('သတ်မှတ်မည်'),
+            child: Text(context.tr('သတ်မှတ်မည်', 'Set')),
           ),
         ],
       ),

@@ -1,3 +1,7 @@
+import '../widgets/ledger_art.dart';
+
+import 'package:sai_mate/core/ledger_language.dart';
+
 import 'billing_providers.dart';
 
 import 'package:flutter/material.dart';
@@ -32,26 +36,41 @@ class _PaymentReviewDetailState extends ConsumerState<PaymentReviewDetail> {
 
   Future<void> _review(bool approve) async {
     if (!approve && _note.text.trim().isEmpty) {
-      setState(() => _failure = 'ပယ်ချရသည့် အကြောင်းရင်း ထည့်ပါ။');
+      setState(
+        () => _failure = context.tr(
+          'ပယ်ချရသည့် အကြောင်းရင်း ထည့်ပါ။',
+          'Enter a reason.',
+        ),
+      );
       return;
     }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text(approve ? 'အတည်ပြုမည်လား' : 'ပယ်ချမည်လား'),
+        title: Text(
+          approve
+              ? context.tr('အတည်ပြုမည်လား', 'Approve payment?')
+              : context.tr('ပယ်ချမည်လား', 'Reject payment?'),
+        ),
         content: Text(
           approve
-              ? 'ငွေဝင်ကြောင်း စစ်ပြီးပါက subscription ကို ${widget.payment['duration_days']} ရက် သက်တမ်းတိုးပါမည်။'
-              : 'အကြောင်းရင်းကို ဆိုင်ပိုင်ရှင် မြင်နိုင်ပါမည်။',
+              ? context.tr(
+                  'ငွေဝင်ကြောင်း စစ်ပြီးပါက အသင်းဝင်သက်တမ်းကို ${widget.payment['duration_days']} ရက် တိုးပါမည်။',
+                  'Confirm receipt to extend access by ${widget.payment['duration_days']} days.',
+                )
+              : context.tr(
+                  'အကြောင်းရင်းကို ဆိုင်ပိုင်ရှင် မြင်နိုင်ပါမည်။',
+                  'The owner will see this reason.',
+                ),
         ),
         actions: [
           TextButton(
             onPressed: withLightImpact(() => Navigator.pop(c, false)),
-            child: const Text('မလုပ်သေးပါ'),
+            child: Text(context.tr('မလုပ်သေးပါ', 'Cancel')),
           ),
           FilledButton(
             onPressed: withLightImpact(() => Navigator.pop(c, true)),
-            child: const Text('ဆက်လုပ်မည်'),
+            child: Text(context.tr('ဆက်လုပ်မည်', 'Continue')),
           ),
         ],
       ),
@@ -71,7 +90,7 @@ class _PaymentReviewDetailState extends ConsumerState<PaymentReviewDetail> {
       if (mounted) {
         setState(
           () => _failure =
-              '${billingError(e)} Refresh ဖြင့် လက်ရှိအခြေအနေကို စစ်ပါ။',
+              '${billingError(context, e)} ${context.tr('လက်ရှိအခြေအနေကို ပြန်လည်ရယူစစ်ဆေးပါ။', 'Refresh to check the current status.')}',
         );
       }
     } finally {
@@ -83,7 +102,10 @@ class _PaymentReviewDetailState extends ConsumerState<PaymentReviewDetail> {
   Widget build(BuildContext context) => PopScope(
     canPop: !_busy,
     child: Scaffold(
-      appBar: AppBar(title: const Text('Review payment')),
+      appBar: AppBar(
+        bottom: const LedgerBarRule(),
+        title: Text(context.tr('ငွေပေးချေမှု စစ်ဆေးရန်', 'Review payment')),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -93,10 +115,16 @@ class _PaymentReviewDetailState extends ConsumerState<PaymentReviewDetail> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Account: ${widget.payment['account_name']}'),
+                Text(
+                  '${context.tr('အကောင့်', 'Account')}: ${widget.payment['account_name']}',
+                ),
                 SelectableText(widget.payment['account_number'] as String),
-                Text('Paid: ${billingDate(widget.payment['paid_at'])}'),
-                SelectableText('Shop: ${widget.payment['shop_id']}'),
+                Text(
+                  '${context.tr('ငွေလွှဲရက်', 'Paid')}: ${billingDate(context, widget.payment['paid_at'])}',
+                ),
+                SelectableText(
+                  '${context.tr('ဆိုင်အမှတ်', 'Shop')}: ${widget.payment['shop_id']}',
+                ),
               ],
             ),
           ),
@@ -112,7 +140,7 @@ class _PaymentReviewDetailState extends ConsumerState<PaymentReviewDetail> {
                           .slip(widget.payment['slip_path'] as String),
                     ),
                   ),
-                  child: const Text('ပြေစာ ပြန်ဖွင့်မည်'),
+                  child: Text(context.tr('ပြေစာ ပြန်ဖွင့်မည်', 'Reload slip')),
                 );
               }
               if (!snap.hasData) {
@@ -129,9 +157,12 @@ class _PaymentReviewDetailState extends ConsumerState<PaymentReviewDetail> {
                   child: Image.memory(
                     snap.data!,
                     fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) => const Center(
+                    errorBuilder: (_, _, _) => Center(
                       child: Text(
-                        'ပြေစာပုံ ဖွင့်မရပါ။ အသုံးပြုသူကို ပြန်တင်ခိုင်းပါ။',
+                        context.tr(
+                          'ပြေစာပုံ ဖွင့်မရပါ။ အသုံးပြုသူကို ပြန်တင်ခိုင်းပါ။',
+                          'Cannot open slip. Ask the owner to upload it again.',
+                        ),
                       ),
                     ),
                   ),
@@ -146,8 +177,11 @@ class _PaymentReviewDetailState extends ConsumerState<PaymentReviewDetail> {
             minLines: 2,
             maxLines: 4,
             enabled: !_busy,
-            decoration: const InputDecoration(
-              labelText: 'Review note / ပယ်ချရသည့် အကြောင်းရင်း',
+            decoration: InputDecoration(
+              labelText: context.tr(
+                'စစ်ဆေးချက် / ပယ်ချရသည့် အကြောင်းရင်း',
+                'Review note or rejection reason',
+              ),
             ),
           ),
           if (_failure != null)
@@ -160,13 +194,20 @@ class _PaymentReviewDetailState extends ConsumerState<PaymentReviewDetail> {
             onPressed: _busy ? null : withLightImpact(() => _review(true)),
             icon: const Icon(Icons.check_circle_outline),
             label: Text(
-              _busy ? 'လုပ်ဆောင်နေပါသည်…' : 'ငွေဝင်ပြီး · အတည်ပြုမည်',
+              _busy
+                  ? context.tr('လုပ်ဆောင်နေပါသည်…', 'Processing…')
+                  : context.tr(
+                      'ငွေဝင်ပြီး · အတည်ပြုမည်',
+                      'Payment received · Approve',
+                    ),
             ),
           ),
           const SizedBox(height: 12),
           OutlinedButton(
             onPressed: _busy ? null : withLightImpact(() => _review(false)),
-            child: const Text('ပယ်ချပြီး အကြောင်းပြန်မည်'),
+            child: Text(
+              context.tr('ပယ်ချပြီး အကြောင်းပြန်မည်', 'Reject with note'),
+            ),
           ),
         ],
       ),

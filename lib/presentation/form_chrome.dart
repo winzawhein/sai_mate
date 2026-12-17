@@ -1,3 +1,6 @@
+import 'package:sai_mate/core/ledger_language.dart';
+
+import 'widgets/shop_widgets.dart';
 import 'press_feedback.dart';
 
 import 'package:flutter/material.dart';
@@ -8,31 +11,15 @@ class FormHeading extends StatelessWidget {
   final IconData icon;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 18),
-    child: Row(
-      children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: const Color(0xFFA5EF55),
-            borderRadius: BorderRadius.circular(13),
-          ),
-          child: Icon(icon, color: const Color(0xFF18212B), size: 23),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            title,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-          ),
-        ),
-        IconButton(
-          tooltip: 'ပိတ်မည်',
-          onPressed: withLightImpact(() => Navigator.maybePop(context)),
-          icon: const Icon(Icons.close_rounded),
-        ),
-      ],
+    padding: const EdgeInsets.only(bottom: 12),
+    child: LedgerHeader(
+      title: title,
+      icon: icon,
+      action: IconButton(
+        tooltip: context.tr('ပိတ်မည်', 'Close'),
+        onPressed: withLightImpact(() => Navigator.maybePop(context)),
+        icon: const Icon(Icons.close_rounded),
+      ),
     ),
   );
 }
@@ -78,17 +65,17 @@ SegmentedButtonThemeData formSegments(bool dark) => SegmentedButtonThemeData(
     ),
     backgroundColor: WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.selected)
-          ? const Color(0xFFA5EF55)
+          ? const Color(0xffb51d19)
           : dark
-          ? const Color(0xFF29292B)
-          : const Color(0xFFF1F2EF),
+          ? const Color(0xff222221)
+          : const Color(0xffffffff),
     ),
     foregroundColor: WidgetStateProperty.resolveWith(
       (states) => states.contains(WidgetState.selected)
-          ? const Color(0xFF18212B)
+          ? Colors.white
           : dark
-          ? const Color(0xFFDDDFD8)
-          : const Color(0xFF52574D),
+          ? const Color(0xfff9e5d8)
+          : const Color(0xffb51d19),
     ),
   ),
 );

@@ -4,135 +4,113 @@ import 'app_style.dart';
 import '../presentation/form_chrome.dart';
 
 abstract final class AppTheme {
-  static ThemeData get light => ThemeData(
-    useMaterial3: true,
-    scaffoldBackgroundColor: cream,
-    colorScheme:
-        ColorScheme.fromSeed(
-          seedColor: accent,
-          brightness: Brightness.light,
-        ).copyWith(
-          primary: const Color(0xFF376B18),
-          onPrimary: const Color(0xFF10120F),
-          surface: Colors.white,
-          surfaceContainerLowest: Colors.white,
-          surfaceContainerLow: Colors.white,
-          surfaceContainer: Colors.white,
-          surfaceContainerHigh: const Color(0xFFF1F2EF),
-          surfaceContainerHighest: Colors.white,
+  static ThemeData get light => _theme(false);
+  static ThemeData get dark => _theme(true);
+
+  static ThemeData _theme(bool dark) {
+    final background = dark ? const Color(0xff191919) : paper;
+    final card = dark ? const Color(0xff222221) : const Color(0xfffffaef);
+    final scheme = ColorScheme.fromSeed(
+      seedColor: ledgerRed,
+      brightness: dark ? Brightness.dark : Brightness.light,
+      primary: dark ? coral : ledgerRed,
+      onPrimary: dark ? const Color(0xff260504) : Colors.white,
+      surface: background,
+      onSurface: dark ? const Color(0xfffff6e9) : const Color(0xff211b17),
+      surfaceContainerHigh: card,
+      surfaceContainer: card,
+      surfaceContainerLow: card,
+      surfaceContainerLowest: card,
+      secondaryContainer: dark ? const Color(0xff412726) : blush,
+      outlineVariant: dark ? const Color(0xff595653) : line,
+      onSurfaceVariant: dark ? const Color(0xffd4cdc4) : muted,
+    );
+    RoundedRectangleBorder shape(double radius) =>
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius));
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(13),
+      borderSide: BorderSide(color: color),
+    );
+    return ThemeData(
+      useMaterial3: true,
+      fontFamily: 'serif',
+      fontFamilyFallback: const ['Noto Sans Myanmar'],
+      dividerColor: scheme.outlineVariant,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: background,
+      appBarTheme: AppBarTheme(
+        backgroundColor: background,
+        foregroundColor: scheme.onSurface,
+        centerTitle: true,
+        titleTextStyle: TextStyle(
+          color: scheme.onSurface,
+          fontFamily: "serif",
+          fontFamilyFallback: const ['Noto Sans Myanmar'],
+          fontSize: 21,
+          fontWeight: FontWeight.bold,
         ),
-    segmentedButtonTheme: formSegments(false),
-    fontFamily: 'Noto Sans Myanmar',
-    cardTheme: CardThemeData(
-      color: Colors.white,
-      elevation: 2,
-      shadowColor: const Color(0x14000000),
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    ),
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      floatingLabelBehavior: FloatingLabelBehavior.always,
-      fillColor: const Color(0xFFF5F6F6),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide.none,
+        surfaceTintColor: Colors.transparent,
       ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide.none,
+      navigationBarTheme: NavigationBarThemeData(
+        height: 70,
+        backgroundColor: card,
+        indicatorColor: scheme.secondaryContainer,
       ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: accent, width: 1.5),
+      cardTheme: CardThemeData(
+        color: card,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: shape(
+          12,
+        ).copyWith(side: BorderSide(color: scheme.outlineVariant, width: .7)),
       ),
-    ),
-    filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        backgroundColor: accent,
-        foregroundColor: ink,
-        minimumSize: const Size(48, 52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w700),
-      ),
-    ),
-    dialogTheme: DialogThemeData(
-      backgroundColor: Colors.white,
-      elevation: 18,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-    ),
-    bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: Colors.white,
-      surfaceTintColor: Colors.transparent,
-      modalBarrierColor: Color(0x660A201B),
-      showDragHandle: true,
-    ),
-  );
-  static ThemeData get dark => ThemeData(
-    useMaterial3: true,
-    brightness: Brightness.dark,
-    scaffoldBackgroundColor: Colors.black,
-    colorScheme:
-        ColorScheme.fromSeed(
-          seedColor: accent,
-          brightness: Brightness.dark,
-        ).copyWith(
-          primary: accent,
-          onPrimary: const Color(0xFF10120F),
-          surface: const Color(0xFF070708),
-          surfaceContainerLowest: const Color(0xFF070708),
-          surfaceContainerLow: const Color(0xFF141416),
-          surfaceContainer: const Color(0xFF1F1F21),
-          surfaceContainerHigh: const Color(0xFF1F1F21),
-          surfaceContainerHighest: const Color(0xFF29292B),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: card,
+        border: border(scheme.outlineVariant),
+        enabledBorder: border(scheme.outlineVariant),
+        focusedBorder: border(scheme.primary),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 14,
         ),
-    segmentedButtonTheme: formSegments(true),
-    fontFamily: 'Noto Sans Myanmar',
-    cardTheme: CardThemeData(
-      color: const Color(0xFF1F1F21),
-      elevation: 2,
-      shadowColor: const Color(0x66000000),
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    ),
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      floatingLabelBehavior: FloatingLabelBehavior.always,
-      fillColor: const Color(0xFF070708),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide.none,
       ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide.none,
+      chipTheme: ChipThemeData(
+        shape: shape(10),
+        selectedColor: scheme.primary,
+        checkmarkColor: scheme.onPrimary,
+        labelStyle: WidgetStateTextStyle.resolveWith(
+          (s) => TextStyle(
+            color: s.contains(WidgetState.selected)
+                ? scheme.onPrimary
+                : scheme.primary,
+          ),
+        ),
       ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: accent, width: 1.5),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, 50),
+          backgroundColor: ledgerRed,
+          foregroundColor: Colors.white,
+          textStyle: const TextStyle(
+            fontFamily: 'serif',
+            fontFamilyFallback: ['Noto Sans Myanmar'],
+            fontWeight: FontWeight.w700,
+            fontSize: 15,
+          ),
+          shape: const StadiumBorder(),
+        ),
       ),
-    ),
-    filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        backgroundColor: accent,
-        foregroundColor: ink,
-        minimumSize: const Size(48, 52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        textStyle: const TextStyle(fontWeight: FontWeight.w700),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(shape: shape(14)),
       ),
-    ),
-    dialogTheme: DialogThemeData(
-      backgroundColor: const Color(0xFF1F1F21),
-      elevation: 24,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-    ),
-    bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: Color(0xFF1F1F21),
-      surfaceTintColor: Colors.transparent,
-      modalBarrierColor: Color(0xAA020806),
-      showDragHandle: true,
-    ),
-  );
+      segmentedButtonTheme: formSegments(dark),
+      dialogTheme: DialogThemeData(backgroundColor: card, shape: shape(19)),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: background,
+        surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
+      ),
+    );
+  }
 }

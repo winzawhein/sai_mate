@@ -1,10 +1,14 @@
+import '../widgets/ledger_art.dart';
+
+import 'package:sai_mate/core/ledger_language.dart';
+
 import 'billing_providers.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:intl/intl.dart';
+
 import 'package:uuid/uuid.dart';
 
 import '../../data/subscription_repository.dart';
@@ -57,14 +61,19 @@ class _SubscriptionCheckoutState extends ConsumerState<SubscriptionCheckout> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _failure = billingError(e));
+      if (mounted) setState(() => _failure = billingError(context, e));
     }
   }
 
   Future<void> _submit() async {
     if (_busy || !_form.currentState!.validate()) return;
     if (_bytes == null) {
-      setState(() => _failure = 'ငွေလွှဲပြေစာ ထည့်ပါ။');
+      setState(
+        () => _failure = context.tr(
+          'ငွေလွှဲပြေစာ ထည့်ပါ။',
+          'Attach a payment slip.',
+        ),
+      );
       return;
     }
     setState(() {
@@ -88,7 +97,10 @@ class _SubscriptionCheckoutState extends ConsumerState<SubscriptionCheckout> {
       if (mounted) {
         billingNotice(
           context,
-          'ပြေစာ ပို့ပြီးပါပြီ။ စစ်ဆေးအတည်ပြုမှုကို စောင့်ပါ။',
+          context.tr(
+            'ပြေစာ ပို့ပြီးပါပြီ။ စစ်ဆေးအတည်ပြုမှုကို စောင့်ပါ။',
+            'Slip sent. Awaiting approval.',
+          ),
         );
         Navigator.pop(context);
       }
@@ -96,7 +108,7 @@ class _SubscriptionCheckoutState extends ConsumerState<SubscriptionCheckout> {
       if (mounted) {
         setState(
           () => _failure =
-              '${billingError(e)} ထပ်မံငွေမလွှဲပါနှင့်။ မူလပြေစာဖြင့် ပြန်ပို့နိုင်ပါသည်။',
+              '${billingError(context, e)} ${context.tr('ထပ်မံငွေမလွှဲပါနှင့်။ မူလပြေစာဖြင့် ပြန်ပို့နိုင်ပါသည်။', 'Do not pay again. Resubmit the original slip.')}',
         );
       }
     } finally {
@@ -108,7 +120,10 @@ class _SubscriptionCheckoutState extends ConsumerState<SubscriptionCheckout> {
   Widget build(BuildContext context) => PopScope(
     canPop: !_busy,
     child: Scaffold(
-      appBar: AppBar(title: const Text('ငွေပေးချေမည်')),
+      appBar: AppBar(
+        bottom: const LedgerBarRule(),
+        title: Text(context.tr('ငွေပေးချေမည်', 'Checkout')),
+      ),
       body: Form(
         key: _form,
         child: ListView(
@@ -120,8 +135,8 @@ class _SubscriptionCheckoutState extends ConsumerState<SubscriptionCheckout> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    '1  အစီအစဉ်',
+                  Text(
+                    context.tr('1  အစီအစဉ်', '1  Plan'),
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 12),
@@ -133,11 +148,14 @@ class _SubscriptionCheckoutState extends ConsumerState<SubscriptionCheckout> {
                     ),
                   ),
                   Text(
-                    '${widget.plan['duration_days']} ရက် · ${billingMoney(widget.plan['price'])}',
+                    '${widget.plan['duration_days']} ${context.tr('ရက်', 'days')} · ${billingMoney(context, widget.plan['price'])}',
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'အလိုအလျောက် ငွေဖြတ်ခြင်းမရှိပါ။ အတည်ပြုပြီးမှ သက်တမ်းစတင်ပါမည်။',
+                  Text(
+                    context.tr(
+                      'အလိုအလျောက် ငွေဖြတ်ခြင်းမရှိပါ။ အတည်ပြုပြီးမှ သက်တမ်းစတင်ပါမည်။',
+                      'No automatic charges. Access begins after approval.',
+                    ),
                   ),
                 ],
               ),
@@ -147,8 +165,8 @@ class _SubscriptionCheckoutState extends ConsumerState<SubscriptionCheckout> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    '2  ငွေလွှဲရန် အကောင့်',
+                  Text(
+                    context.tr('2  ငွေလွှဲရန် အကောင့်', '2  Payment account'),
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 16),
@@ -186,14 +204,20 @@ class _SubscriptionCheckoutState extends ConsumerState<SubscriptionCheckout> {
                         ),
                       ),
                       IconButton(
-                        tooltip: 'Copy account number',
+                        tooltip: context.tr(
+                          'အကောင့်နံပါတ် ကူးယူရန်',
+                          'Copy account number',
+                        ),
                         onPressed: withLightImpact(() {
                           Clipboard.setData(
                             ClipboardData(
                               text: _method['account_number'] as String,
                             ),
                           );
-                          billingNotice(context, 'ကူးယူပြီးပါပြီ');
+                          billingNotice(
+                            context,
+                            context.tr('ကူးယူပြီးပါပြီ', 'Copied'),
+                          );
                         }),
                         icon: const Icon(Icons.copy),
                       ),
@@ -201,7 +225,9 @@ class _SubscriptionCheckoutState extends ConsumerState<SubscriptionCheckout> {
                   ),
                   Text(_method['instructions'] as String),
                   const SizedBox(height: 8),
-                  Text('ငွေလွှဲပမာဏ · ${billingMoney(widget.plan['price'])}'),
+                  Text(
+                    '${context.tr('ငွေလွှဲပမာဏ', 'Amount')} · ${billingMoney(context, widget.plan['price'])}',
+                  ),
                 ],
               ),
             ),
@@ -210,8 +236,11 @@ class _SubscriptionCheckoutState extends ConsumerState<SubscriptionCheckout> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    '3  ငွေလွှဲပြေစာ ပို့မည်',
+                  Text(
+                    context.tr(
+                      '3  ငွေလွှဲပြေစာ ပို့မည်',
+                      '3  Submit payment slip',
+                    ),
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 16),
@@ -219,18 +248,21 @@ class _SubscriptionCheckoutState extends ConsumerState<SubscriptionCheckout> {
                     controller: _reference,
                     enabled: !_attempted,
                     maxLength: 100,
-                    decoration: const InputDecoration(
-                      labelText: 'Transaction ID / ငွေလွှဲနံပါတ်',
+                    decoration: InputDecoration(
+                      labelText: context.tr('ငွေလွှဲနံပါတ်', 'Transaction ID'),
                     ),
                     validator: (v) => (v?.trim().length ?? 0) < 4
-                        ? 'ငွေလွှဲနံပါတ် အနည်းဆုံး 4 လုံး ထည့်ပါ'
+                        ? context.tr(
+                            'ငွေလွှဲနံပါတ် အနည်းဆုံး 4 လုံး ထည့်ပါ',
+                            'Enter at least four characters',
+                          )
                         : null,
                   ),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.calendar_month),
-                    title: const Text('ငွေလွှဲသည့်ရက်'),
-                    subtitle: Text(DateFormat('dd MMM yyyy').format(_paidAt)),
+                    title: Text(context.tr('ငွေလွှဲသည့်ရက်', 'Transfer date')),
+                    subtitle: Text(context.ledgerDate(_paidAt)),
                     onTap: _attempted
                         ? null
                         : withLightImpact(() async {
@@ -254,8 +286,12 @@ class _SubscriptionCheckoutState extends ConsumerState<SubscriptionCheckout> {
                         height: 240,
                         width: double.infinity,
                         fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) =>
-                            const Text('ပုံကို ဖွင့်မရပါ။ အခြားပုံ ရွေးပါ။'),
+                        errorBuilder: (_, _, _) => Text(
+                          context.tr(
+                            'ပုံကို ဖွင့်မရပါ။ အခြားပုံ ရွေးပါ။',
+                            'Cannot open photo. Choose another.',
+                          ),
+                        ),
                       ),
                     ),
                   const SizedBox(height: 12),
@@ -268,20 +304,23 @@ class _SubscriptionCheckoutState extends ConsumerState<SubscriptionCheckout> {
                             ? null
                             : withLightImpact(() => _pick(ImageSource.gallery)),
                         icon: const Icon(Icons.photo_library_outlined),
-                        label: const Text('Gallery'),
+                        label: Text(context.tr('ဓာတ်ပုံများ', 'Gallery')),
                       ),
                       OutlinedButton.icon(
                         onPressed: _attempted
                             ? null
                             : withLightImpact(() => _pick(ImageSource.camera)),
                         icon: const Icon(Icons.camera_alt_outlined),
-                        label: const Text('Camera'),
+                        label: Text(context.tr('ကင်မရာ', 'Camera')),
                       ),
                     ],
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                    'JPG / PNG · 5 MB အထိ။ ပမာဏ၊ ရက်စွဲနှင့် ငွေလွှဲနံပါတ် ထင်ရှားသော ပြေစာတင်ပါ။',
+                  Text(
+                    context.tr(
+                      'JPG / PNG · 5 MB အထိ။ ပမာဏ၊ ရက်စွဲနှင့် ငွေလွှဲနံပါတ် ထင်ရှားသော ပြေစာတင်ပါ။',
+                      'JPG or PNG, up to 5 MB. Show the amount, date and transaction ID.',
+                    ),
                   ),
                 ],
               ),
@@ -305,10 +344,10 @@ class _SubscriptionCheckoutState extends ConsumerState<SubscriptionCheckout> {
                   : const Icon(Icons.upload_file),
               label: Text(
                 _busy
-                    ? 'ပို့နေပါသည်…'
+                    ? context.tr('ပို့နေပါသည်…', 'Sending…')
                     : _attempted
-                    ? 'မူလပြေစာ ပြန်ပို့မည်'
-                    : 'စစ်ဆေးရန် ပို့မည်',
+                    ? context.tr('မူလပြေစာ ပြန်ပို့မည်', 'Resend original slip')
+                    : context.tr('စစ်ဆေးရန် ပို့မည်', 'Submit for review'),
               ),
             ),
             const SizedBox(height: 20),

@@ -1,8 +1,10 @@
+import 'package:sai_mate/core/ledger_language.dart';
+
 import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+
 import 'package:sai_mate/core/app_style.dart';
 import 'package:sai_mate/core/entry_type.dart';
 import 'package:sai_mate/core/app_error.dart';
@@ -72,11 +74,11 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
     final shop = ref.watch(shopProvider).valueOrNull;
     final productImage = ref.watch(productImageProvider);
     final title = {
-      EntryType.sale: 'ရောင်းချမှု မှတ်တမ်း',
-      EntryType.purchase: 'ဝယ်ယူမှု မှတ်တမ်း',
-      EntryType.customer: 'ဖောက်သည်အသစ်',
-      EntryType.debt: 'အကြွေး မှတ်တမ်း',
-      EntryType.product: 'ပစ္စည်းအသစ်',
+      EntryType.sale: context.tr('ရောင်းချမှု မှတ်တမ်း', 'Sale'),
+      EntryType.purchase: context.tr('ဝယ်ယူမှု မှတ်တမ်း', 'Purchase'),
+      EntryType.customer: context.tr('ဖောက်သည်အသစ်', 'New customer'),
+      EntryType.debt: context.tr('အကြွေး မှတ်တမ်း', 'Debt entry'),
+      EntryType.product: context.tr('ပစ္စည်းအသစ်', 'New product'),
     }[widget.type]!;
     final productFlow =
         widget.type == EntryType.sale || widget.type == EntryType.purchase;
@@ -103,7 +105,7 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
               ),
               if (productFlow)
                 SelectField(
-                  label: 'ပစ္စည်း',
+                  label: context.tr('ပစ္စည်း', 'Product'),
                   items: shop?.products ?? const [],
                   onChanged: (v) =>
                       ref.read(selectedProductProvider.notifier).state = v,
@@ -115,29 +117,41 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
                       ref.read(selectedCustomerProvider.notifier).state = v,
                 ),
               if (widget.type == EntryType.customer) ...[
-                FormFieldBox(controller: first, label: 'အမည်'),
-                FormFieldBox(controller: second, label: 'ဖုန်းနံပါတ်'),
+                FormFieldBox(
+                  controller: first,
+                  label: context.tr('အမည်', 'Name'),
+                ),
+                FormFieldBox(
+                  controller: second,
+                  label: context.tr('ဖုန်းနံပါတ်', 'Phone'),
+                ),
               ],
               if (widget.type == EntryType.product) ...[
                 ProductImagePickerField(
                   selection: productImage,
                   onTap: _pickProductImage,
                 ),
-                FormFieldBox(controller: first, label: 'ပစ္စည်းအမည်'),
-                FormFieldBox(controller: second, label: 'SKU'),
+                FormFieldBox(
+                  controller: first,
+                  label: context.tr('ပစ္စည်းအမည်', 'Product name'),
+                ),
+                FormFieldBox(
+                  controller: second,
+                  label: context.tr('ပစ္စည်းကုဒ်', 'SKU'),
+                ),
                 FormFieldBox(
                   controller: third,
-                  label: 'ဝယ်စျေး',
+                  label: context.tr('ဝယ်စျေး', 'Cost price'),
                   numeric: true,
                 ),
                 FormFieldBox(
                   controller: fourth,
-                  label: 'ရောင်းစျေး',
+                  label: context.tr('ရောင်းစျေး', 'Selling price'),
                   numeric: true,
                 ),
                 FormFieldBox(
                   controller: fifth,
-                  label: 'စတင်လက်ကျန် အရေအတွက်',
+                  label: context.tr('စတင်လက်ကျန် အရေအတွက်', 'Initial stock'),
                   numeric: true,
                 ),
               ],
@@ -145,28 +159,34 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
                 FormFieldBox(
                   controller: first,
                   label: widget.type == EntryType.debt
-                      ? 'အကြွေးပမာဏ'
-                      : 'အရေအတွက်',
+                      ? context.tr('အကြွေးပမာဏ', 'Debt amount')
+                      : context.tr('အရေအတွက်', 'Quantity'),
                   numeric: true,
                 ),
               if (widget.type == EntryType.debt) ...[
-                FormFieldBox(controller: second, label: 'မှတ်ချက်'),
+                FormFieldBox(
+                  controller: second,
+                  label: context.tr('မှတ်ချက်', 'Note'),
+                ),
                 const SizedBox(height: 10),
                 Material(
                   color: appRaisedSurface(context),
                   borderRadius: BorderRadius.circular(16),
                   child: ListTile(
-                    leading: const Icon(Icons.event_rounded, color: accent),
-                    title: const Text('ပေးချေရမည့်ရက်'),
+                    leading: Icon(
+                      Icons.event_rounded,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    title: Text(context.tr('ပေးချေရမည့်ရက်', 'Due date')),
                     subtitle: Text(
                       debtDueDate == null
-                          ? 'သတ်မှတ်ရန် နှိပ်ပါ'
-                          : DateFormat('dd MMM yyyy').format(debtDueDate!),
+                          ? context.tr('သတ်မှတ်ရန် နှိပ်ပါ', 'Tap to set')
+                          : context.ledgerDate(debtDueDate!),
                     ),
                     trailing: debtDueDate == null
                         ? const Icon(Icons.chevron_right_rounded)
                         : IconButton(
-                            tooltip: 'ရက်ဖယ်ရှားရန်',
+                            tooltip: context.tr('ရက်ဖယ်ရှားရန်', 'Clear date'),
                             onPressed: withLightImpact(
                               () => setState(() => debtDueDate = null),
                             ),
@@ -181,21 +201,17 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
                 width: double.infinity,
                 child: FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: accent,
                     padding: const EdgeInsets.all(13),
                   ),
                   onPressed: withLightImpact(_save),
-                  child: const Text('သိမ်းမည်'),
+                  child: Text(context.tr('သိမ်းမည်', 'Save')),
                 ),
               ),
               SizedBox(
                 width: double.infinity,
                 child: TextButton(
                   onPressed: withLightImpact(() => Navigator.pop(context)),
-                  child: const Text(
-                    'ပယ်ဖျက်မည်',
-                    style: TextStyle(color: muted),
-                  ),
+                  child: Text(context.tr('ပယ်ဖျက်မည်', 'Cancel')),
                 ),
               ),
             ],
@@ -206,9 +222,10 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
   }
 
   Future<void> _save() async {
+    final english = context.english;
     final messenger = ScaffoldMessenger.of(context);
     var succeeded = false;
-    var resultMessage = 'သိမ်းဆည်းပြီးပါပြီ ✓';
+    var resultMessage = context.tr('သိမ်းဆည်းပြီးပါပြီ ✓', 'Saved ✓');
     try {
       final c = ref.read(shopProvider.notifier),
           qty = int.tryParse(first.text) ?? 0;
@@ -217,17 +234,23 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
       if ((widget.type == EntryType.sale ||
               widget.type == EntryType.purchase) &&
           (selectedProduct == null || selectedProduct.isEmpty)) {
-        throw const FormatException('ပစ္စည်းတစ်ခု ရွေးချယ်ပါ');
+        throw FormatException(
+          context.tr('ပစ္စည်းတစ်ခု ရွေးချယ်ပါ', 'Select a product'),
+        );
       }
       if (widget.type == EntryType.debt &&
           (selectedCustomer == null || selectedCustomer.isEmpty)) {
-        throw const FormatException('ဖောက်သည်တစ်ဦး ရွေးချယ်ပါ');
+        throw FormatException(
+          context.tr('ဖောက်သည်တစ်ဦး ရွေးချယ်ပါ', 'Select a customer'),
+        );
       }
       if ((widget.type == EntryType.sale ||
               widget.type == EntryType.purchase ||
               widget.type == EntryType.debt) &&
           qty <= 0) {
-        throw const FormatException('အရေအတွက်သည် 0 ထက် ကြီးရမည်');
+        throw FormatException(
+          context.tr('အရေအတွက်သည် 0 ထက် ကြီးရမည်', 'Quantity must be positive'),
+        );
       }
       switch (widget.type) {
         case EntryType.customer:
@@ -257,7 +280,7 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
       succeeded = true;
     } catch (error) {
       developer.log('Form save failed', name: 'SaiMate.UI', error: error);
-      resultMessage = AppErrorMessage.from(error);
+      resultMessage = AppErrorMessage.from(error, english: english);
     }
     if (!mounted) return;
     ref.read(selectedProductProvider.notifier).state = null;
@@ -276,6 +299,7 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
   }
 
   Future<void> _pickProductImage() async {
+    final english = context.english;
     final messenger = ScaffoldMessenger.of(context);
     try {
       final selection = await ProductImagePicker.pick(context);
@@ -291,7 +315,7 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
       if (!mounted) return;
       messenger.showSnackBar(
         SnackBar(
-          content: Text(AppErrorMessage.from(error)),
+          content: Text(AppErrorMessage.from(error, english: english)),
           backgroundColor: const Color(0xFF9F3A36),
         ),
       );
@@ -366,7 +390,9 @@ class CustomerSelect extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 12),
     child: DropdownButtonFormField<String>(
-      decoration: const InputDecoration(labelText: 'ဖောက်သည်'),
+      decoration: InputDecoration(
+        labelText: context.tr('ဖောက်သည်', 'Customer'),
+      ),
       items: items
           .map((x) => DropdownMenuItem(value: x.id, child: Text(x.name)))
           .toList(),

@@ -1,3 +1,6 @@
+import 'package:sai_mate/core/app_error.dart';
+import 'package:sai_mate/core/ledger_language.dart';
+
 import 'press_feedback.dart';
 
 import 'package:flutter/material.dart';
@@ -6,8 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/shop_models.dart';
 import 'shop_controller.dart';
 import 'form_chrome.dart';
-
-const _green = Color(0xFFA5EF55);
 
 Future<void> showProductManagement(BuildContext context, Product product) =>
     showModalBottomSheet(
@@ -51,15 +52,26 @@ class _ProductManagementSheetState
 
   @override
   Widget build(BuildContext context) => ManagementForm(
-    title: 'ပစ္စည်းပြင်ဆင်ရန်',
+    title: context.tr('ပစ္စည်းပြင်ဆင်ရန်', 'Edit product'),
     fields: [
-      ManagementField(controller: name, label: 'ပစ္စည်းအမည်'),
-      ManagementField(controller: sku, label: 'SKU'),
-      ManagementField(controller: cost, label: 'ဝယ်စျေး', numeric: true),
-      ManagementField(controller: price, label: 'ရောင်းစျေး', numeric: true),
+      ManagementField(
+        controller: name,
+        label: context.tr('ပစ္စည်းအမည်', 'Product name'),
+      ),
+      ManagementField(controller: sku, label: context.tr('ပစ္စည်းကုဒ်', 'SKU')),
+      ManagementField(
+        controller: cost,
+        label: context.tr('ဝယ်စျေး', 'Cost price'),
+        numeric: true,
+      ),
+      ManagementField(
+        controller: price,
+        label: context.tr('ရောင်းစျေး', 'Selling price'),
+        numeric: true,
+      ),
       ManagementField(
         controller: low,
-        label: 'လက်ကျန်သတိပေးပမာဏ',
+        label: context.tr('လက်ကျန်သတိပေးပမာဏ', 'Low stock level'),
         numeric: true,
       ),
     ],
@@ -107,11 +119,14 @@ class _CustomerManagementSheetState
 
   @override
   Widget build(BuildContext context) => ManagementForm(
-    title: 'ဖောက်သည်ပြင်ဆင်ရန်',
+    title: context.tr('ဖောက်သည်ပြင်ဆင်ရန်', 'Edit customer'),
     fields: [
-      ManagementField(controller: name, label: 'အမည်'),
-      ManagementField(controller: phone, label: 'ဖုန်း'),
-      ManagementField(controller: address, label: 'လိပ်စာ'),
+      ManagementField(controller: name, label: context.tr('အမည်', 'Name')),
+      ManagementField(controller: phone, label: context.tr('ဖုန်း', 'Phone')),
+      ManagementField(
+        controller: address,
+        label: context.tr('လိပ်စာ', 'Address'),
+      ),
     ],
     onSave: () async {
       await ref
@@ -164,17 +179,16 @@ class ManagementForm extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: _green),
-                onPressed: withLightImpact(onSave),
-                child: const Text('ပြင်ဆင်သိမ်းမည်'),
+                onPressed: withLightImpact(() => _run(context, onSave)),
+                child: Text(context.tr('ပြင်ဆင်သိမ်းမည်', 'Save changes')),
               ),
             ),
             SizedBox(
               width: double.infinity,
               child: TextButton(
                 onPressed: withLightImpact(() => _confirmDelete(context)),
-                child: const Text(
-                  'ဖျက်မည်',
+                child: Text(
+                  context.tr('ဖျက်မည်', 'Delete'),
                   style: TextStyle(color: Colors.red),
                 ),
               ),
@@ -188,23 +202,42 @@ class ManagementForm extends StatelessWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('ဖျက်ရန်သေချာပါသလား'),
-        content: const Text(
-          'မှတ်တမ်းဟောင်းများအတွက် အချက်အလက်ကို လုံခြုံစွာ သိမ်းထားပါမည်။',
+        title: Text(context.tr('ဖျက်ရန်သေချာပါသလား', 'Confirm deletion?')),
+        content: Text(
+          context.tr(
+            'မှတ်တမ်းဟောင်းများအတွက် အချက်အလက်ကို လုံခြုံစွာ သိမ်းထားပါမည်။',
+            'Previous records will be retained.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: withLightImpact(() => Navigator.pop(context, false)),
-            child: const Text('မဖျက်ပါ'),
+            child: Text(context.tr('မဖျက်ပါ', 'Cancel')),
           ),
           FilledButton(
             onPressed: withLightImpact(() => Navigator.pop(context, true)),
-            child: const Text('ဖျက်မည်'),
+            child: Text(context.tr('ဖျက်မည်', 'Delete')),
           ),
         ],
       ),
     );
-    if (confirmed == true) await onDelete();
+    if (confirmed == true && context.mounted) await _run(context, onDelete);
+  }
+
+  Future<void> _run(
+    BuildContext context,
+    Future<void> Function() action,
+  ) async {
+    try {
+      await action();
+    } catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppErrorMessage.from(error, english: context.english)),
+        ),
+      );
+    }
   }
 }
 

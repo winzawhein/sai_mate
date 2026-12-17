@@ -1,3 +1,8 @@
+import 'package:sai_mate/core/app_error.dart';
+import 'package:sai_mate/core/ledger_language.dart';
+
+import 'widgets/shop_widgets.dart';
+import '../core/app_style.dart';
 import 'press_feedback.dart';
 
 import 'package:flutter/material.dart';
@@ -10,7 +15,7 @@ import '../domain/shop_repository.dart';
 import 'shop_controller.dart';
 import 'form_chrome.dart';
 
-const _green = Color(0xFFA5EF55), _orange = Color(0xFFFFEA4D);
+const _green = Color(0xffb51d19), _orange = Color(0xffd39b3c);
 
 enum ReportPeriod { week, month, year }
 
@@ -54,11 +59,11 @@ class AdvancedReportsPage extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(18, 18, 18, 8),
-              child: Text(
-                'အစီရင်ခံစာ',
-                style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800),
+            Padding(
+              padding: EdgeInsets.fromLTRB(12, 6, 12, 8),
+              child: LedgerHeader(
+                title: context.tr('အစီရင်ခံစာ', 'Reports'),
+                icon: Icons.bar_chart_rounded,
               ),
             ),
             TabBar(
@@ -67,17 +72,18 @@ class AdvancedReportsPage extends ConsumerWidget {
                 horizontal: 8,
                 vertical: 5,
               ),
-              indicator: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary
-                    .withValues(alpha: .13),
-                borderRadius: BorderRadius.circular(16),
+              indicator: UnderlineTabIndicator(
+                borderSide: BorderSide(
+                  color: Theme.of(context).colorScheme.primary,
+                  width: 2.5,
+                ),
               ),
               labelColor: Theme.of(context).colorScheme.primary,
               indicatorColor: Theme.of(context).colorScheme.primary,
               dividerColor: Colors.transparent,
               tabs: [
-                Tab(text: 'သုံးသပ်ချက်'),
-                Tab(text: 'မှတ်တမ်း'),
+                Tab(text: context.tr('သုံးသပ်ချက်', 'Overview')),
+                Tab(text: context.tr('မှတ်တမ်း', 'History')),
               ],
             ),
             Expanded(
@@ -93,7 +99,11 @@ class AdvancedReportsPage extends ConsumerWidget {
                   ],
                 ),
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (e, _) => Center(child: Text(e.toString())),
+                error: (e, _) => Center(
+                  child: Text(
+                    AppErrorMessage.from(e, english: context.english),
+                  ),
+                ),
               ),
             ),
           ],
@@ -155,14 +165,23 @@ class ReportOverview extends ConsumerWidget {
             ),
             foregroundColor: WidgetStateProperty.resolveWith(
               (states) => states.contains(WidgetState.selected)
-                  ? Colors.black
+                  ? Colors.white
                   : Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
-          segments: const [
-            ButtonSegment(value: ReportPeriod.week, label: Text('၇ ရက်')),
-            ButtonSegment(value: ReportPeriod.month, label: Text('ဒီလ')),
-            ButtonSegment(value: ReportPeriod.year, label: Text('ဒီနှစ်')),
+          segments: [
+            ButtonSegment(
+              value: ReportPeriod.week,
+              label: Text(context.tr('၇ ရက်', '7 days')),
+            ),
+            ButtonSegment(
+              value: ReportPeriod.month,
+              label: Text(context.tr('ဒီလ', 'Month')),
+            ),
+            ButtonSegment(
+              value: ReportPeriod.year,
+              label: Text(context.tr('ဒီနှစ်', 'Year')),
+            ),
           ],
           selected: {period},
           onSelectionChanged: withSelectionImpact(
@@ -170,37 +189,38 @@ class ReportOverview extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 16),
+        MetricCard(
+          title: context.tr('ရောင်းအား', 'Sales'),
+          value: sales,
+          color: _green,
+          featured: true,
+        ),
+        const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
               child: MetricCard(
-                title: 'ရောင်းအား',
-                value: sales,
-                color: _green,
+                title: context.tr('အဝယ်', 'Purchases'),
+                value: purchases,
+                color: _orange,
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: MetricCard(
-                title: 'အဝယ်',
-                value: purchases,
-                color: _orange,
+                title: context.tr('အကြမ်းအမြတ်', 'Gross profit'),
+                value: profit,
+                color: profit >= 0 ? _green : Colors.red,
               ),
             ),
           ],
-        ),
-        const SizedBox(height: 10),
-        MetricCard(
-          title: 'အကြမ်းအမြတ်',
-          value: profit,
-          color: profit >= 0 ? _green : Colors.red,
         ),
         const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
               child: MetricCard(
-                title: 'အသုံးစရိတ်',
+                title: context.tr('အသုံးစရိတ်', 'Expenses'),
                 value: periodExpenses,
                 color: Colors.redAccent,
               ),
@@ -208,7 +228,7 @@ class ReportOverview extends ConsumerWidget {
             const SizedBox(width: 10),
             Expanded(
               child: MetricCard(
-                title: 'အသားတင်အမြတ်',
+                title: context.tr('အသားတင်အမြတ်', 'Net profit'),
                 value: netProfit,
                 color: netProfit >= 0 ? _green : Colors.red,
               ),
@@ -221,12 +241,15 @@ class ReportOverview extends ConsumerWidget {
           child: FilledButton.tonalIcon(
             onPressed: withLightImpact(() => _showExpenseSheet(context, ref)),
             icon: const Icon(Icons.receipt_long_rounded),
-            label: const Text('အသုံးစရိတ် ထည့်မည်'),
+            label: Text(context.tr('အသုံးစရိတ် ထည့်မည်', 'Add expense')),
           ),
         ),
         const SizedBox(height: 18),
         Text(
-          'လုပ်ဆောင်မှု ${filtered.length} ခု',
+          context.tr(
+            'လုပ်ဆောင်မှု ${filtered.length} ခု',
+            'Transactions: ${filtered.length}',
+          ),
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ],
@@ -249,13 +272,22 @@ class ReportOverview extends ConsumerWidget {
       ref.invalidate(expensesProvider);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('အသုံးစရိတ် သိမ်းပြီးပါပြီ ✓')),
+          SnackBar(
+            content: Text(
+              context.tr('အသုံးစရိတ် သိမ်းပြီးပါပြီ ✓', 'Expense saved ✓'),
+            ),
+          ),
         );
       }
     } catch (error) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(error.toString())));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppErrorMessage.from(error, english: context.english),
+            ),
+          ),
+        );
       }
     }
   }
@@ -267,34 +299,38 @@ class MetricCard extends StatelessWidget {
     required this.title,
     required this.value,
     required this.color,
+    this.featured = false,
   });
   final String title;
   final int value;
   final Color color;
+  final bool featured;
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: .11),
-      borderRadius: BorderRadius.circular(18),
-      boxShadow: const [
-        BoxShadow(color: Color(0x33000000), offset: Offset(4, 5)),
-      ],
-    ),
+    decoration: featured ? summaryPanel : shopPanel(context),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           title,
           style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            color: featured
+                ? gold
+                : Theme.of(context).colorScheme.onSurfaceVariant,
             fontSize: 11,
           ),
         ),
         const SizedBox(height: 6),
         Text(
-          '${NumberFormat('#,##0').format(value)} Ks',
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+          '${NumberFormat('#,##0').format(value)} ${context.currency}',
+          style: TextStyle(
+            color: featured
+                ? Colors.white
+                : Theme.of(context).colorScheme.primary,
+            fontSize: featured ? 27 : 18,
+            fontWeight: FontWeight.w900,
+          ),
         ),
       ],
     ),
@@ -328,8 +364,11 @@ class TransactionHistory extends ConsumerWidget {
               TextField(
                 onChanged: (value) =>
                     ref.read(transactionQueryProvider.notifier).state = value,
-                decoration: const InputDecoration(
-                  hintText: 'ဖောက်သည်၊ ပေးသွင်းသူ၊ ပစ္စည်း ရှာရန်',
+                decoration: InputDecoration(
+                  hintText: context.tr(
+                    'ဖောက်သည်၊ ပေးသွင်းသူ၊ ပစ္စည်း ရှာရန်',
+                    'Search customer, supplier or item',
+                  ),
                   prefixIcon: Icon(Icons.search_rounded),
                 ),
               ),
@@ -355,22 +394,22 @@ class TransactionHistory extends ConsumerWidget {
                     ),
                     foregroundColor: WidgetStateProperty.resolveWith(
                       (states) => states.contains(WidgetState.selected)
-                          ? Colors.black
+                          ? Colors.white
                           : Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  segments: const [
+                  segments: [
                     ButtonSegment(
                       value: TransactionFilter.all,
-                      label: Text('အားလုံး'),
+                      label: Text(context.tr('အားလုံး', 'All')),
                     ),
                     ButtonSegment(
                       value: TransactionFilter.sales,
-                      label: Text('အရောင်း'),
+                      label: Text(context.tr('အရောင်း', 'Sales')),
                     ),
                     ButtonSegment(
                       value: TransactionFilter.purchases,
-                      label: Text('အဝယ်'),
+                      label: Text(context.tr('အဝယ်', 'Purchases')),
                     ),
                   ],
                   selected: {filter},
@@ -386,7 +425,14 @@ class TransactionHistory extends ConsumerWidget {
         ),
         Expanded(
           child: filtered.isEmpty
-              ? const Center(child: Text('ကိုက်ညီသော မှတ်တမ်းမရှိပါ'))
+              ? Center(
+                  child: Text(
+                    context.tr(
+                      'ကိုက်ညီသော မှတ်တမ်းမရှိပါ',
+                      'No matching records',
+                    ),
+                  ),
+                )
               : ListView.builder(
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
@@ -406,7 +452,7 @@ class TransactionTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(10),
     );
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -416,24 +462,26 @@ class TransactionTile extends ConsumerWidget {
         child: ExpansionTile(
           shape: shape,
           collapsedShape: shape,
-          leading: CircleAvatar(
-            backgroundColor: (record.sale ? _green : _orange).withValues(
-              alpha: .14,
+          leading: Container(
+            padding: const EdgeInsets.only(right: 8),
+            decoration: BoxDecoration(
+              border: Border(
+                right: BorderSide(color: Theme.of(context).colorScheme.primary),
+              ),
             ),
-            child: Icon(
-              record.sale ? Icons.north_east : Icons.south_west,
-              color: record.sale ? _green : _orange,
-            ),
+            child: Text(DateFormat('HH:mm').format(record.createdAt.toLocal())),
           ),
           title: Text(
-            record.sale ? 'အရောင်း' : 'အဝယ်',
+            record.sale
+                ? context.tr('အရောင်း', 'Sales')
+                : context.tr('အဝယ်', 'Purchases'),
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           subtitle: Text(
-            '${DateFormat('dd MMM yyyy, HH:mm').format(record.createdAt.toLocal())}${record.partyName == null ? '' : ' · ${record.partyName}'}',
+            '${context.ledgerDate(record.createdAt.toLocal())}${record.partyName == null ? '' : ' · ${record.partyName}'}',
           ),
           trailing: Text(
-            '${NumberFormat('#,##0').format(record.total)} Ks',
+            '${NumberFormat('#,##0').format(record.total)} ${context.currency}',
             style: const TextStyle(fontWeight: FontWeight.w800),
           ),
           children: record.lines
@@ -448,7 +496,7 @@ class TransactionTile extends ConsumerWidget {
                           onPressed: withLightImpact(
                             () => _return(context, ref, line),
                           ),
-                          child: const Text('ပြန်အပ်'),
+                          child: Text(context.tr('ပြန်အပ်', 'Return')),
                         )
                       : null,
                 ),
@@ -476,16 +524,21 @@ class TransactionTile extends ConsumerWidget {
       ref.invalidate(shopProvider);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('ပစ္စည်း ၁ ခု ပြန်အပ်ပြီးပါပြီ'),
+          SnackBar(
+            content: Text(
+              context.tr('ပစ္စည်း ၁ ခု ပြန်အပ်ပြီးပါပြီ', '1 item returned'),
+            ),
             backgroundColor: _green,
           ),
         );
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.toString())));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppErrorMessage.from(e, english: context.english)),
+          ),
+        );
       }
     }
   }
@@ -514,7 +567,12 @@ class _ExpenseEntrySheetState extends State<ExpenseEntrySheet> {
   void _submit() {
     final value = int.tryParse(amount.text.trim()) ?? 0;
     if (title.text.trim().isEmpty || value <= 0) {
-      setState(() => error = 'အကြောင်းအရာနှင့် ပမာဏ ထည့်ပါ');
+      setState(
+        () => error = context.tr(
+          'အကြောင်းအရာနှင့် ပမာဏ ထည့်ပါ',
+          'Enter a title and amount',
+        ),
+      );
       return;
     }
     Navigator.pop(
@@ -542,29 +600,45 @@ class _ExpenseEntrySheetState extends State<ExpenseEntrySheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const FormHeading(
-          title: 'အသုံးစရိတ်အသစ်',
+        FormHeading(
+          title: context.tr('အသုံးစရိတ်အသစ်', 'New expense'),
           icon: Icons.receipt_long_outlined,
         ),
         const SizedBox(height: 16),
         TextField(
           controller: title,
           autofocus: true,
-          decoration: const InputDecoration(labelText: 'အကြောင်းအရာ'),
+          decoration: InputDecoration(
+            labelText: context.tr('အကြောင်းအရာ', 'Title'),
+          ),
         ),
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(
           initialValue: category,
-          decoration: const InputDecoration(labelText: 'အမျိုးအစား'),
-          items: const [
-            DropdownMenuItem(value: 'General', child: Text('အထွေထွေ')),
-            DropdownMenuItem(value: 'Rent', child: Text('ဆိုင်ခန်းငှား')),
-            DropdownMenuItem(value: 'Utility', child: Text('မီး/ရေ')),
+          decoration: InputDecoration(
+            labelText: context.tr('အမျိုးအစား', 'Category'),
+          ),
+          items: [
+            DropdownMenuItem(
+              value: 'General',
+              child: Text(context.tr('အထွေထွေ', 'General')),
+            ),
+            DropdownMenuItem(
+              value: 'Rent',
+              child: Text(context.tr('ဆိုင်ခန်းငှား', 'Rent')),
+            ),
+            DropdownMenuItem(
+              value: 'Utility',
+              child: Text(context.tr('မီး/ရေ', 'Utilities')),
+            ),
             DropdownMenuItem(
               value: 'Transport',
-              child: Text('သယ်ယူပို့ဆောင်ရေး'),
+              child: Text(context.tr('သယ်ယူပို့ဆောင်ရေး', 'Transport')),
             ),
-            DropdownMenuItem(value: 'Salary', child: Text('လစာ')),
+            DropdownMenuItem(
+              value: 'Salary',
+              child: Text(context.tr('လစာ', 'Salary')),
+            ),
           ],
           onChanged: (value) => setState(() => category = value ?? 'General'),
         ),
@@ -572,16 +646,18 @@ class _ExpenseEntrySheetState extends State<ExpenseEntrySheet> {
         TextField(
           controller: amount,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: 'ပမာဏ',
-            prefixText: 'Ks ',
+          decoration: InputDecoration(
+            labelText: context.tr('ပမာဏ', 'Amount'),
+            prefixText: '${context.currency} ',
           ),
         ),
         const SizedBox(height: 10),
         TextField(
           controller: note,
           maxLines: 2,
-          decoration: const InputDecoration(labelText: 'မှတ်ချက်'),
+          decoration: InputDecoration(
+            labelText: context.tr('မှတ်ချက်', 'Note'),
+          ),
         ),
         if (error != null)
           Text(
@@ -591,7 +667,7 @@ class _ExpenseEntrySheetState extends State<ExpenseEntrySheet> {
         const SizedBox(height: 16),
         FilledButton(
           onPressed: withLightImpact(_submit),
-          child: const Text('သိမ်းမည်'),
+          child: Text(context.tr('သိမ်းမည်', 'Save')),
         ),
       ],
     ),

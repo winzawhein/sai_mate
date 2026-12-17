@@ -1,4 +1,8 @@
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:sai_mate/core/ledger_language.dart';
+
+import '../../core/app_style.dart';
+
+import '../../core/app_error.dart';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -6,21 +10,13 @@ import 'package:intl/intl.dart';
 import '../../data/subscription_repository.dart';
 import '../press_feedback.dart';
 
-const billingAccent = Color(0xFFA5EF55);
-String billingMoney(dynamic value) =>
-    '${NumberFormat('#,##0').format(value)} Ks';
-String billingDate(dynamic value) =>
-    DateFormat('dd MMM yyyy').format(DateTime.parse(value as String).toLocal());
-String billingError(Object e) {
-  if (e is FormatException) return e.message;
-  if (e is PostgrestException) {
-    if (e.code == '23505') {
-      return 'ဤငွေလွှဲနံပါတ်ကို တင်ပြီးပါပြီ။ မှတ်တမ်းကို စစ်ဆေးပါ။';
-    }
-    if (e.code == 'P0001') return e.message;
-  }
-  return 'မအောင်မြင်ပါ။ အင်တာနက်ချိတ်ဆက်မှု စစ်ပြီး ပြန်ကြိုးစားပါ။';
-}
+const billingAccent = Color(0xffb51d19);
+String billingMoney(BuildContext context, dynamic value) =>
+    '${NumberFormat('#,##0').format(value)} ${context.currency}';
+String billingDate(BuildContext context, dynamic value) =>
+    context.ledgerDate(DateTime.parse(value as String).toLocal());
+String billingError(BuildContext context, Object e) =>
+    AppErrorMessage.from(e, english: context.english, billing: true);
 
 void billingNotice(BuildContext context, String message) =>
     ScaffoldMessenger.of(context)
@@ -30,10 +26,15 @@ Widget billingPanel(BuildContext context, Widget child, {Color? color}) =>
       padding: const EdgeInsets.only(bottom: 16),
       child: Material(
         color: color ?? Theme.of(context).colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(20),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+            color: color == null ? appLineColor(context) : Colors.transparent,
+          ),
+        ),
         clipBehavior: Clip.antiAlias,
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(14),
           child: SizedBox(width: double.infinity, child: child),
         ),
       ),
@@ -57,9 +58,9 @@ class PaymentCard extends StatelessWidget {
             style: const TextStyle(fontWeight: FontWeight.bold),
           ),
           subtitle: Text(
-            '${billingDate(payment['created_at'])} · ${payment['method_name']}',
+            '${billingDate(context, payment['created_at'])} · ${payment['method_name']}',
           ),
-          trailing: Text(billingMoney(payment['amount'])),
+          trailing: Text(billingMoney(context, payment['amount'])),
         ),
         Wrap(
           spacing: 8,
@@ -67,19 +68,27 @@ class PaymentCard extends StatelessWidget {
           children: [
             Chip(
               label: Text(switch (payment['status']) {
-                'approved' => 'အတည်ပြုပြီး',
-                'rejected' => 'ပယ်ချထားသည်',
-                _ => 'စစ်ဆေးနေပါသည်',
+                'approved' => context.tr('အတည်ပြုပြီး', 'Approved'),
+                'rejected' => context.tr('ပယ်ချထားသည်', 'Rejected'),
+                _ => context.tr('စစ်ဆေးနေပါသည်', 'Pending'),
               }),
             ),
-            Text('Ref: ${payment['transaction_reference']}'),
+            Text(
+              '${context.tr('ငွေလွှဲနံပါတ်', 'Ref')}: ${payment['transaction_reference']}',
+            ),
           ],
         ),
         if (payment['review_note'] != null)
           Text(payment['review_note'] as String),
         if (payment['status'] == 'rejected')
-          const Text('ပြေစာနှင့် အချက်အလက်စစ်ပြီး အသစ်ပြန်တင်နိုင်ပါသည်။'),
-        if (onTap != null) const Text('စစ်ဆေးရန် နှိပ်ပါ →'),
+          Text(
+            context.tr(
+              'ပြေစာနှင့် အချက်အလက်စစ်ပြီး အသစ်ပြန်တင်နိုင်ပါသည်။',
+              'Check the details and submit again.',
+            ),
+          ),
+        if (onTap != null)
+          Text(context.tr('စစ်ဆေးရန် နှိပ်ပါ →', 'Tap to review →')),
       ],
     ),
   );

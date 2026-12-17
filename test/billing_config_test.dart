@@ -124,7 +124,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('ပြန်ကြိုးစားမည်'));
     await tester.pumpAndSettle();
-    expect(find.text('No plans yet'), findsOneWidget);
+    expect(find.text('အစီအစဉ် မရှိသေးပါ'), findsOneWidget);
     expect(attempts, 2);
     expect(tester.takeException(), isNull);
   });

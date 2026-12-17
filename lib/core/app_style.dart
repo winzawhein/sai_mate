@@ -1,21 +1,35 @@
 import 'package:flutter/material.dart';
 
-const ink = Color(0xFF18212B);
-const muted = Color(0xFF71808B);
-const cream = Colors.white;
-const accent = Color(0xFFA5EF55);
-const green = Color(0xFF44A21F);
-const mint = Color(0xFFE4F4DE);
-const orange = Color(0xFFFFEA4D);
-const line = Color(0xFFE9EBE5);
-const red = Color(0xFFE96C66);
+const ledgerRed = Color(0xffb51d19);
+const paper = Color(0xfffff7ea);
+const blush = Color(0xfff9e5d8);
+const gold = Color(0xfffcf2d0);
+const muted = Color(0xff655950);
+const accent = ledgerRed;
+const green = Color(0xff006454);
+const orange = Color(0xff995411);
+const red = Color(0xffcc3930);
+const line = Color(0xffcebcaa);
+const coral = Color(0xffff7265);
 
 Color appSurface(BuildContext context) => Theme.of(context).colorScheme.surface;
 Color appCardColor(BuildContext context) =>
     Theme.of(context).colorScheme.surfaceContainerHigh;
 Color appLineColor(BuildContext context) =>
-    Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .65);
-Color appRaisedSurface(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-    ? const Color(0xFF1F1F21)
-    : const Color(0xFFF5F6F5);
+    Theme.of(context).colorScheme.outlineVariant;
+Color appRaisedSurface(BuildContext context) => appCardColor(context);
+
+BoxDecoration shopPanel(BuildContext context, {double radius = 12}) =>
+    BoxDecoration(
+      color: appCardColor(context),
+      border: Border.all(color: appLineColor(context), width: .75),
+      borderRadius: BorderRadius.circular(radius),
+    );
+
+BoxDecoration get summaryPanel => BoxDecoration(
+  borderRadius: BorderRadius.circular(12),
+  gradient: LinearGradient(
+    colors: [ledgerRed, const Color(0xff862019)],
+    end: Alignment.bottomRight,
+  ),
+);

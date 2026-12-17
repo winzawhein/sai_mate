@@ -1,3 +1,8 @@
+import 'package:sai_mate/core/ledger_language.dart';
+import 'package:sai_mate/presentation/widgets/ledger_art.dart';
+
+import 'daybook.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sai_mate/core/app_style.dart';
@@ -40,7 +45,7 @@ class DashboardPage extends ConsumerWidget {
             ),
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(18, 18, 18, 98),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
             sliver: SliverList.list(
               children: [
                 TextField(
@@ -48,35 +53,68 @@ class DashboardPage extends ConsumerWidget {
                     ref.read(searchProvider.notifier).state = value;
                     ref.read(tabProvider.notifier).state = 1;
                   },
-                  decoration: const InputDecoration(
-                    hintText: 'ပစ္စည်းရှာရန်...',
+                  decoration: InputDecoration(
+                    hintText: context.tr(
+                      'ပစ္စည်းရှာရန်...',
+                      'Search products…',
+                    ),
                     prefixIcon: Icon(Icons.search_rounded),
                     suffixIcon: Icon(Icons.arrow_forward_rounded),
                   ),
                 ),
-                const SizedBox(height: 24),
-                const SectionTitle('အရောင်း သုံးသပ်ချက်'),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
+                SectionTitle(
+                  context.tr('အရောင်း သုံးသပ်ချက်', 'Sales overview'),
+                ),
+                const SizedBox(height: 6),
+                if (records.isNotEmpty) DaybookRows(records),
+                DashboardMetric(
+                  featured: true,
+                  title: context.tr('လတ်တလော အရောင်း', 'Recent sales'),
+                  subtitle: context.tr(
+                    'နောက်ဆုံး ၁၀၀ ခုအထိ',
+                    'Up to 100 latest records',
+                  ),
+                  value: records
+                      .where((r) => r.sale)
+                      .fold<int>(0, (sum, r) => sum + r.total),
+                  color: accent,
+                  icon: Icons.bar_chart_rounded,
+                ),
+                const DoubleRule(),
+                const SizedBox(height: 8),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      flex: 1,
                       child: DashboardMetric(
-                        title: 'လတ်တလော အရောင်း',
-                        subtitle: 'နောက်ဆုံး ၁၀၀ ခုအထိ',
+                        title: context.tr('အဝယ်', 'Purchases'),
+                        subtitle: context.tr('လတ်တလော', 'Recent'),
                         value: records
-                            .where((r) => r.sale)
+                            .where((r) => !r.sale)
                             .fold<int>(0, (sum, r) => sum + r.total),
-                        color: accent,
-                        icon: Icons.sell_outlined,
+                        color: coral,
+                        icon: Icons.shopping_bag_outlined,
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 6),
                     Expanded(
-                      flex: 1,
                       child: DashboardMetric(
-                        title: 'ရရန်ရှိငွေ',
-                        subtitle: 'စုစုပေါင်း အကြွေးကျန်',
+                        title: context.tr('ပစ္စည်းတန်ဖိုး', 'Stock value'),
+                        subtitle: context.tr('ဝယ်ဈေးဖြင့်', 'At cost'),
+                        value: products.fold<int>(
+                          0,
+                          (sum, p) => sum + p.stock * p.costPrice,
+                        ),
+                        color: accent,
+                        icon: Icons.inventory_2_outlined,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: DashboardMetric(
+                        title: context.tr('ရရန်ရှိငွေ', 'Receivable'),
+                        subtitle: context.tr('အကြွေးကျန်', 'Outstanding'),
                         value: shop?.outstandingDebt ?? 0,
                         color: orange,
                         icon: Icons.hourglass_bottom_rounded,
@@ -84,7 +122,34 @@ class DashboardPage extends ConsumerWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 26),
+                const SizedBox(height: 14),
+                SectionTitle(context.tr('အမြန်လုပ်ဆောင်ရန်', 'Quick actions')),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    QuickAction(
+                      EntryType.sale,
+                      Icons.add,
+                      context.tr('ရောင်းမည်', 'Sell'),
+                    ),
+                    QuickAction(
+                      EntryType.purchase,
+                      Icons.south_west,
+                      context.tr('ဝယ်မည်', 'Purchase'),
+                    ),
+                    QuickAction(
+                      EntryType.customer,
+                      Icons.person_outline,
+                      context.tr('ဖောက်သည်', 'Customer'),
+                    ),
+                    QuickAction(
+                      EntryType.debt,
+                      Icons.history,
+                      context.tr('အကြွေး', 'Debt'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 15),
                 history.when(
                   data: (data) => DashboardInsights(records: data),
                   loading: () => const SizedBox(
@@ -96,28 +161,15 @@ class DashboardPage extends ConsumerWidget {
                       () => ref.invalidate(transactionHistoryProvider),
                     ),
                     icon: const Icon(Icons.refresh),
-                    label: const Text('အရောင်းစာရင်း ပြန်ဖွင့်ရန်'),
+                    label: Text(
+                      context.tr('အရောင်းစာရင်း ပြန်ဖွင့်ရန်', 'Retry sales'),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 26),
-                const SectionTitle('အမြန်လုပ်ဆောင်ရန်'),
-                const SizedBox(height: 8),
-                Row(
-                  children: const [
-                    QuickAction(EntryType.sale, Icons.add, 'ရောင်းမည်'),
-                    QuickAction(EntryType.purchase, Icons.south_west, 'ဝယ်မည်'),
-                    QuickAction(
-                      EntryType.customer,
-                      Icons.person_outline,
-                      'ဖောက်သည်',
-                    ),
-                    QuickAction(EntryType.debt, Icons.history, 'အကြွေး'),
-                  ],
-                ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 14),
                 SectionTitle(
-                  'ပစ္စည်းလက်ကျန်',
-                  action: 'အားလုံးကြည့်ရန် ›',
+                  context.tr('ပစ္စည်းလက်ကျန်', 'Inventory'),
+                  action: context.tr('အားလုံးကြည့်ရန် ›', 'View all ›'),
                   onTap: withLightImpact(
                     () => ref.read(tabProvider.notifier).state = 1,
                   ),
@@ -133,8 +185,8 @@ class DashboardPage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 22),
                 SectionTitle(
-                  'မကြာသေးခင် အကြွေးများ',
-                  action: 'စာရင်း ›',
+                  context.tr('မကြာသေးခင် အကြွေးများ', 'Recent debts'),
+                  action: context.tr('စာရင်း ›', 'View ›'),
                   onTap: withLightImpact(
                     () => ref.read(tabProvider.notifier).state = 2,
                   ),
@@ -173,58 +225,33 @@ class DashboardHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-    child: Row(
+    padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        IconButton.filledTonal(
-          onPressed: withLightImpact(onAccountTap),
-          tooltip: 'အကောင့်',
-          style: IconButton.styleFrom(
-            backgroundColor: appRaisedSurface(context),
-            minimumSize: const Size(48, 48),
-          ),
-          icon: const Icon(Icons.menu_rounded),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
+        LedgerBrand(
+          action: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                ownerName.isEmpty ? 'မင်္ဂလာပါ' : 'မင်္ဂလာပါ၊ $ownerName',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 12,
+              Tooltip(
+                message: online
+                    ? context.tr('အင်တာနက် ချိတ်ထားသည်', 'Online')
+                    : context.tr('အင်တာနက် မရှိပါ', 'Offline'),
+                child: Icon(
+                  online ? Icons.wifi_rounded : Icons.wifi_off_rounded,
+                  size: 18,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 6),
-              Text(
-                shopName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 23,
-                  fontWeight: FontWeight.w800,
-                ),
+              IconButton(
+                onPressed: withLightImpact(onAccountTap),
+                tooltip: context.tr('အကောင့်', 'Account'),
+                icon: const Icon(Icons.tune_rounded),
               ),
             ],
           ),
         ),
-        const SizedBox(width: 12),
-        Tooltip(
-          message: online ? 'Online' : 'Offline',
-          child: CircleAvatar(
-            radius: 24,
-            backgroundColor: appRaisedSurface(context),
-            child: Icon(
-              online ? Icons.wifi_rounded : Icons.wifi_off_rounded,
-              color: online
-                  ? Theme.of(context).colorScheme.primary
-                  : Theme.of(context).colorScheme.error,
-            ),
-          ),
-        ),
+        DaybookDate(shop: shopName, owner: ownerName),
       ],
     ),
   );
@@ -245,18 +272,31 @@ class QuickAction extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: appRaisedSurface(context),
-            borderRadius: BorderRadius.circular(19),
+            color: type == EntryType.sale
+                ? Theme.of(context).colorScheme.primary
+                : appCardColor(context),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: appLineColor(context)),
           ),
           child: Column(
             children: [
               Icon(
                 icon,
-                color: Theme.of(context).colorScheme.primary,
+                color: type == EntryType.sale
+                    ? Theme.of(context).colorScheme.onPrimary
+                    : Theme.of(context).colorScheme.primary,
                 size: 20,
               ),
               const SizedBox(height: 5),
-              Text(label, style: const TextStyle(fontSize: 10)),
+              Text(
+                label,
+                style: TextStyle(
+                  color: type == EntryType.sale
+                      ? Theme.of(context).colorScheme.onPrimary
+                      : Theme.of(context).colorScheme.primary,
+                  fontSize: 11,
+                ),
+              ),
             ],
           ),
         ),

@@ -1,3 +1,6 @@
+import 'package:sai_mate/core/app_error.dart';
+import 'package:sai_mate/presentation/widgets/ledger_art.dart';
+import 'package:sai_mate/core/ledger_language.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -22,107 +25,134 @@ Future<void> showAccountSheet(
     constraints: BoxConstraints(
       maxHeight: MediaQuery.sizeOf(context).height * .9,
     ),
-    builder: (sheetContext) => SingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(22, 4, 22, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Icon(Icons.storefront_rounded, color: accent, size: 42),
-            const SizedBox(height: 10),
-            Text(
-              shopName,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-            ),
-            if (ownerName.isNotEmpty) ...[
-              const SizedBox(height: 3),
-              Text(ownerName, textAlign: TextAlign.center),
-            ],
-            if (user?.email case final email?) ...[
-              const SizedBox(height: 3),
+    builder: (sheetContext) => Builder(
+      builder: (context) => SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 4, 22, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Center(child: LedgerSeal(size: 48)),
+              const SizedBox(height: 10),
               Text(
-                email,
+                shopName,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: muted, fontSize: 13),
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              if (ownerName.isNotEmpty) ...[
+                const SizedBox(height: 3),
+                Text(ownerName, textAlign: TextAlign.center),
+              ],
+              if (user?.email case final email?) ...[
+                const SizedBox(height: 3),
+                Text(
+                  email,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+              ListTile(
+                leading: const Icon(Icons.workspace_premium_rounded),
+                title: Text(context.tr('အသင်းဝင်အစီအစဉ်', 'Subscription')),
+                subtitle: Text(
+                  context.tr(
+                    'အစီအစဉ် · ငွေလွှဲပြေစာ · သက်တမ်း',
+                    'Plans · Payment slips · Expiry',
+                  ),
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: withLightImpact(() {
+                  final navigator = Navigator.of(sheetContext);
+                  navigator.pop();
+                  navigator.push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const SubscriptionPage(),
+                    ),
+                  );
+                }),
+              ),
+              const SizedBox(height: 12),
+              const LanguageChoice(),
+              Consumer(
+                builder: (context, ref, child) {
+                  ref.watch(themeModeProvider);
+                  final isDark =
+                      Theme.of(context).brightness == Brightness.dark;
+                  return SwitchListTile.adaptive(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                    secondary: Icon(
+                      isDark
+                          ? Icons.dark_mode_rounded
+                          : Icons.light_mode_rounded,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    title: Text(context.tr('အမှောင်ပုံစံ', 'Dark mode')),
+                    subtitle: Text(
+                      isDark
+                          ? context.tr('အမှောင်', 'Dark')
+                          : context.tr('အလင်း', 'Light'),
+                    ),
+                    value: isDark,
+                    onChanged: withSelectionImpact(
+                      ref.read(themeModeProvider.notifier).setDark,
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: red,
+                  side: const BorderSide(color: red),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+                onPressed: withLightImpact(() async {
+                  final confirmed = await showDialog<bool>(
+                    context: sheetContext,
+                    builder: (dialogContext) => AlertDialog(
+                      title: Text(
+                        context.tr('အကောင့်မှ ထွက်မည်လား', 'Sign out?'),
+                      ),
+                      content: Text(
+                        context.tr(
+                          'နောက်တစ်ကြိမ် အသုံးပြုရန် အီးမေးလ်နှင့် စကားဝှက်ဖြင့် ပြန်ဝင်ရပါမည်။',
+                          'Sign in again with your email and password next time.',
+                        ),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: withLightImpact(
+                            () => Navigator.pop(dialogContext, false),
+                          ),
+                          child: Text(context.tr('မထွက်သေးပါ', 'Cancel')),
+                        ),
+                        FilledButton(
+                          style: FilledButton.styleFrom(backgroundColor: red),
+                          onPressed: withLightImpact(
+                            () => Navigator.pop(dialogContext, true),
+                          ),
+                          child: Text(context.tr('ထွက်မည်', 'Sign out')),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirmed == true && sheetContext.mounted) {
+                    Navigator.pop(sheetContext, true);
+                  }
+                }),
+                icon: const Icon(Icons.logout_rounded),
+                label: Text(context.tr('အကောင့်မှ ထွက်မည်', 'Sign out')),
               ),
             ],
-            const SizedBox(height: 16),
-            ListTile(
-              leading: const Icon(Icons.workspace_premium_rounded),
-              title: const Text('Subscription'),
-              subtitle: const Text('အစီအစဉ် · ငွေလွှဲပြေစာ · သက်တမ်း'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: withLightImpact(() {
-                Navigator.pop(sheetContext);
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const SubscriptionPage(),
-                  ),
-                );
-              }),
-            ),
-            const SizedBox(height: 12),
-            Consumer(
-              builder: (context, ref, child) {
-                ref.watch(themeModeProvider);
-                final isDark = Theme.of(context).brightness == Brightness.dark;
-                return SwitchListTile.adaptive(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                  secondary: Icon(
-                    isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
-                    color: accent,
-                  ),
-                  title: const Text('အမှောင်ပုံစံ'),
-                  subtitle: Text(isDark ? 'Dark mode' : 'Light mode'),
-                  value: isDark,
-                  onChanged: withSelectionImpact(
-                    ref.read(themeModeProvider.notifier).setDark,
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: red,
-                side: const BorderSide(color: red),
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-              onPressed: withLightImpact(() async {
-                final confirmed = await showDialog<bool>(
-                  context: sheetContext,
-                  builder: (dialogContext) => AlertDialog(
-                    title: const Text('အကောင့်မှ ထွက်မည်လား'),
-                    content: const Text(
-                      'နောက်တစ်ကြိမ် အသုံးပြုရန် အီးမေးလ်နှင့် စကားဝှက်ဖြင့် ပြန်ဝင်ရပါမည်။',
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: withLightImpact(
-                          () => Navigator.pop(dialogContext, false),
-                        ),
-                        child: const Text('မထွက်သေးပါ'),
-                      ),
-                      FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: red),
-                        onPressed: withLightImpact(
-                          () => Navigator.pop(dialogContext, true),
-                        ),
-                        child: const Text('ထွက်မည်'),
-                      ),
-                    ],
-                  ),
-                );
-                if (confirmed == true && sheetContext.mounted) {
-                  Navigator.pop(sheetContext, true);
-                }
-              }),
-              icon: const Icon(Icons.logout_rounded),
-              label: const Text('အကောင့်မှ ထွက်မည်'),
-            ),
-          ],
+          ),
         ),
       ),
     ),
@@ -136,7 +166,11 @@ Future<void> showAccountSheet(
   } on AuthException catch (error) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('အကောင့်မှ ထွက်၍မရပါ။ ${error.message}')),
+        SnackBar(
+          content: Text(
+            '${context.tr('အကောင့်မှ ထွက်၍မရပါ။', 'Could not sign out.')} ${AppErrorMessage.from(error, english: context.english)}',
+          ),
+        ),
       );
     }
   }

@@ -18,6 +18,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('အရောင်း သုံးသပ်ချက်'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('ငွေပေးချေမှု အမျိုးအစား'),
+      200,
+      scrollable: find
+          .byWidgetPredicate(
+            (widget) =>
+                widget is Scrollable &&
+                widget.axisDirection == AxisDirection.down,
+          )
+          .first,
+    );
     expect(find.text('ငွေပေးချေမှု အမျိုးအစား'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('အမြန်လုပ်ဆောင်ရန်'),

@@ -1,3 +1,6 @@
+import '../widgets/ledger_art.dart';
+
+import 'package:sai_mate/core/ledger_language.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -33,11 +36,14 @@ class _BillingConfigPageState extends ConsumerState<BillingConfigPage> {
   Widget build(BuildContext context) {
     final rows = ref.watch(billingConfigProvider(_tab));
     return Scaffold(
-      appBar: AppBar(title: const Text('Billing settings')),
+      appBar: AppBar(
+        bottom: const LedgerBarRule(),
+        title: Text(context.tr('ငွေပေးချေမှု ဆက်တင်', 'Billing settings')),
+      ),
       floatingActionButton: FloatingActionButton(
         tooltip: _tab == BillingConfigTab.plans
-            ? 'Add plan'
-            : 'Add payment account',
+            ? context.tr('အစီအစဉ် ထည့်ရန်', 'Add plan')
+            : context.tr('ငွေလက်ခံအကောင့် ထည့်ရန်', 'Add payment account'),
         onPressed: withLightImpact(() => _edit()),
         child: const Icon(Icons.add),
       ),
@@ -62,12 +68,15 @@ class _BillingConfigPageState extends ConsumerState<BillingConfigPage> {
                     children: [
                       const Icon(Icons.cloud_off_outlined, size: 36),
                       const SizedBox(height: 12),
-                      Text(billingError(error), textAlign: TextAlign.center),
+                      Text(
+                        billingError(context, error),
+                        textAlign: TextAlign.center,
+                      ),
                       const SizedBox(height: 12),
                       OutlinedButton.icon(
                         onPressed: withLightImpact(_reload),
                         icon: const Icon(Icons.refresh),
-                        label: const Text('ပြန်ကြိုးစားမည်'),
+                        label: Text(context.tr('ပြန်ကြိုးစားမည်', 'Retry')),
                       ),
                     ],
                   ),
@@ -96,14 +105,25 @@ class _BillingConfigPageState extends ConsumerState<BillingConfigPage> {
                             const SizedBox(height: 16),
                             Text(
                               _tab == BillingConfigTab.plans
-                                  ? 'No plans yet'
-                                  : 'No payment accounts yet',
+                                  ? context.tr(
+                                      'အစီအစဉ် မရှိသေးပါ',
+                                      'No plans yet',
+                                    )
+                                  : context.tr(
+                                      'ငွေလက်ခံအကောင့် မရှိသေးပါ',
+                                      'No payment accounts yet',
+                                    ),
                               style: const TextStyle(
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                             const SizedBox(height: 8),
-                            const Text('＋ ကိုနှိပ်ပြီး အချက်အလက်များ ထည့်ပါ။'),
+                            Text(
+                              context.tr(
+                                '＋ ကိုနှိပ်ပြီး အချက်အလက်များ ထည့်ပါ။',
+                                'Tap + to add a record.',
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -115,7 +135,7 @@ class _BillingConfigPageState extends ConsumerState<BillingConfigPage> {
                           title: Text(row['name'] as String),
                           subtitle: Text(
                             _tab == BillingConfigTab.plans
-                                ? '${billingMoney(row['price'])} · ${row['duration_days']} days'
+                                ? '${billingMoney(context, row['price'])} · ${row['duration_days']} ${context.tr('ရက်', 'days')}'
                                 : '${row['account_name']} · ${row['account_number']}',
                           ),
                           trailing: Icon(
@@ -177,14 +197,17 @@ class BillingTabs extends StatelessWidget {
                           child: Center(
                             child: Text(
                               tab == BillingConfigTab.plans
-                                  ? 'Plans'
-                                  : 'Payment accounts',
+                                  ? context.tr('အစီအစဉ်', 'Plans')
+                                  : context.tr(
+                                      'ငွေလက်ခံအကောင့်',
+                                      'Payment accounts',
+                                    ),
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 color: selected == tab
-                                    ? const Color(0xFF18212B)
+                                    ? Colors.white
                                     : Theme.of(context)
                                           .colorScheme
                                           .onSurfaceVariant,

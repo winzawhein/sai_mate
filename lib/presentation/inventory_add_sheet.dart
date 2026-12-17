@@ -1,3 +1,6 @@
+import 'package:sai_mate/core/app_error.dart';
+import 'package:sai_mate/core/ledger_language.dart';
+
 import 'press_feedback.dart';
 
 import 'package:flutter/material.dart';
@@ -7,7 +10,7 @@ import 'package:intl/intl.dart';
 import '../domain/shop_models.dart';
 import 'shop_controller.dart';
 
-const _green = Color(0xFFA5EF55);
+const _green = Color(0xffb51d19);
 
 final inventoryChooserSearchProvider = StateProvider.autoDispose<String>(
   (ref) => '',
@@ -71,19 +74,22 @@ class InventoryAddSheet extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
               child: Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'ပစ္စည်း ထည့်ရန်',
+                          context.tr('ပစ္စည်း ထည့်ရန်', 'Add stock'),
                           style: TextStyle(
                             fontSize: 21,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                         Text(
-                          'ရှိပြီးသားပစ္စည်း သို့မဟုတ် အသစ်ရွေးပါ',
+                          context.tr(
+                            'ရှိပြီးသားပစ္စည်း သို့မဟုတ် အသစ်ရွေးပါ',
+                            'Select an existing or new product',
+                          ),
                           style: TextStyle(color: Colors.grey, fontSize: 11),
                         ),
                       ],
@@ -105,7 +111,7 @@ class InventoryAddSheet extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(18),
                 clipBehavior: Clip.antiAlias,
                 child: Ink(
-                  decoration: const BoxDecoration(color: Color(0xFFA5EF55)),
+                  decoration: const BoxDecoration(color: Color(0xffb51d19)),
                   child: InkWell(
                     onTap: withLightImpact(() {
                       Navigator.pop(
@@ -113,7 +119,7 @@ class InventoryAddSheet extends ConsumerWidget {
                         const InventoryAddChoice.newProduct(),
                       );
                     }),
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 15,
@@ -125,7 +131,7 @@ class InventoryAddSheet extends ConsumerWidget {
                             backgroundColor: Color(0x33FFFFFF),
                             child: Icon(
                               Icons.add_box_rounded,
-                              color: Color(0xFF18212B),
+                              color: Colors.white,
                               size: 25,
                             ),
                           ),
@@ -135,18 +141,24 @@ class InventoryAddSheet extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'ပစ္စည်းအသစ် ဖန်တီးမည်',
+                                  context.tr(
+                                    'ပစ္စည်းအသစ် ဖန်တီးမည်',
+                                    'Create new product',
+                                  ),
                                   style: TextStyle(
-                                    color: Color(0xFF18212B),
+                                    color: Colors.white,
                                     fontSize: 14,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
                                 SizedBox(height: 3),
                                 Text(
-                                  'စာရင်းထဲတွင် မရှိသေးသောပစ္စည်း',
+                                  context.tr(
+                                    'စာရင်းထဲတွင် မရှိသေးသောပစ္စည်း',
+                                    'Not in inventory',
+                                  ),
                                   style: TextStyle(
-                                    color: Color(0xFF34402C),
+                                    color: Colors.white70,
                                     fontSize: 10,
                                   ),
                                 ),
@@ -155,7 +167,7 @@ class InventoryAddSheet extends ConsumerWidget {
                           ),
                           Icon(
                             Icons.arrow_forward_rounded,
-                            color: Color(0xFF18212B),
+                            color: Colors.white,
                           ),
                         ],
                       ),
@@ -170,22 +182,32 @@ class InventoryAddSheet extends ConsumerWidget {
                 onChanged: (value) =>
                     ref.read(inventoryChooserSearchProvider.notifier).state =
                         value,
-                decoration: const InputDecoration(
-                  hintText: 'ရှိပြီးသား ပစ္စည်းအမည် သို့မဟုတ် SKU ရှာရန်',
+                decoration: InputDecoration(
+                  hintText: context.tr(
+                    'ရှိပြီးသား ပစ္စည်းအမည် သို့မဟုတ် ပစ္စည်းကုဒ် ရှာရန်',
+                    'Search by name or SKU',
+                  ),
                   prefixIcon: Icon(Icons.search_rounded),
                 ),
               ),
             ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(18, 6, 18, 6),
               child: Text(
-                'ရှိပြီးသားပစ္စည်းကို လက်ကျန်ထည့်ရန်',
+                context.tr(
+                  'ရှိပြီးသားပစ္စည်းကို လက်ကျန်ထည့်ရန်',
+                  'Add to an existing product',
+                ),
                 style: TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
             Expanded(
               child: products.isEmpty
-                  ? const Center(child: Text('ပစ္စည်းမတွေ့ပါ'))
+                  ? Center(
+                      child: Text(
+                        context.tr('ပစ္စည်းမတွေ့ပါ', 'No products found'),
+                      ),
+                    )
                   : ListView.separated(
                       padding: const EdgeInsets.fromLTRB(18, 4, 18, 22),
                       itemCount: products.length,
@@ -221,14 +243,19 @@ class ExistingProductTile extends StatelessWidget {
           color: Color(0xFFFFE7D6),
           borderRadius: BorderRadius.all(Radius.circular(13)),
         ),
-        child: const Icon(Icons.inventory_2_rounded, color: Color(0xFFC96C36)),
+        child: const Icon(Icons.inventory_2_rounded, color: Color(0xffb51d19)),
       ),
       title: Text(
         product.name,
         style: const TextStyle(fontWeight: FontWeight.w700),
       ),
-      subtitle: Text('${product.sku} · ${product.stock} ခု ကျန်'),
-      trailing: const Icon(Icons.add_circle_rounded, color: _green),
+      subtitle: Text(
+        '${product.sku} · ${product.stock} ${context.tr('ခု ကျန်', 'left')}',
+      ),
+      trailing: Icon(
+        Icons.add_circle_rounded,
+        color: Theme.of(context).colorScheme.primary,
+      ),
     ),
   );
 }
@@ -273,30 +300,33 @@ class _ExistingStockSheetState extends ConsumerState<ExistingStockSheet> {
           widget.product.name,
           style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
         ),
-        Text('လက်ရှိ ${widget.product.stock} ခု ကျန်'),
+        Text(
+          '${context.tr('လက်ရှိ', 'Current stock')} ${widget.product.stock} ${context.tr('ခု ကျန်', 'left')}',
+        ),
         const SizedBox(height: 14),
         TextField(
           controller: quantity,
           autofocus: true,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'ထည့်မည့်အရေအတွက်'),
+          decoration: InputDecoration(
+            labelText: context.tr('ထည့်မည့်အရေအတွက်', 'Quantity to add'),
+          ),
         ),
         const SizedBox(height: 10),
         TextField(
           controller: cost,
           keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'တစ်ခုဝယ်စျေး'),
+          decoration: InputDecoration(
+            labelText: context.tr('တစ်ခုဝယ်စျေး', 'Unit cost'),
+          ),
         ),
         const SizedBox(height: 16),
         SizedBox(
           width: double.infinity,
           child: FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: _green,
-              padding: const EdgeInsets.all(15),
-            ),
+            style: FilledButton.styleFrom(padding: const EdgeInsets.all(15)),
             onPressed: withLightImpact(_save),
-            child: const Text('လက်ကျန်ထည့်မည်'),
+            child: Text(context.tr('လက်ကျန်ထည့်မည်', 'Add stock')),
           ),
         ),
       ],
@@ -310,17 +340,27 @@ class _ExistingStockSheetState extends ConsumerState<ExistingStockSheet> {
     final product = widget.product.copyWith(
       costPrice: int.tryParse(cost.text) ?? widget.product.costPrice,
     );
-    await ref
-        .read(shopProvider.notifier)
-        .checkoutPurchase(
-          items: [CartLine(product: product, quantity: count)],
-        );
+    try {
+      await ref
+          .read(shopProvider.notifier)
+          .checkoutPurchase(
+            items: [CartLine(product: product, quantity: count)],
+          );
+    } catch (error) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(AppErrorMessage.from(error, english: context.english)),
+        ),
+      );
+      return;
+    }
     if (!mounted) return;
     Navigator.pop(context);
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          '${widget.product.name} +$count ခု ထည့်ပြီးပါပြီ · ${NumberFormat('#,##0').format(product.costPrice * count)} Ks',
+          '${widget.product.name} +$count ${context.tr('ခု ထည့်ပြီးပါပြီ', 'added')} · ${NumberFormat('#,##0').format(product.costPrice * count)} ${context.currency}',
         ),
         backgroundColor: _green,
       ),

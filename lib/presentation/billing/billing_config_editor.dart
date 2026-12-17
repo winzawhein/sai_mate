@@ -1,3 +1,7 @@
+import '../widgets/ledger_art.dart';
+
+import 'package:sai_mate/core/ledger_language.dart';
+
 import 'billing_providers.dart';
 
 import 'package:flutter/material.dart';
@@ -68,7 +72,7 @@ class _BillingConfigEditorState extends ConsumerState<BillingConfigEditor> {
       ref.invalidate(subscriptionOverviewProvider);
       if (mounted) Navigator.pop(context);
     } catch (e) {
-      if (mounted) setState(() => _failure = billingError(e));
+      if (mounted) setState(() => _failure = billingError(context, e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -89,12 +93,14 @@ class _BillingConfigEditorState extends ConsumerState<BillingConfigEditor> {
       keyboardType: number ? TextInputType.number : TextInputType.text,
       decoration: InputDecoration(labelText: label),
       validator: (v) {
-        if (v == null || v.trim().isEmpty) return 'ဖြည့်ရန် လိုအပ်ပါသည်';
+        if (v == null || v.trim().isEmpty) {
+          return context.tr('ဖြည့်ရန် လိုအပ်ပါသည်', 'Required');
+        }
         if (number &&
             (int.tryParse(v.trim()) == null ||
                 int.parse(v.trim()) < 1 ||
                 int.parse(v.trim()) > (limit ?? 2147483647))) {
-          return 'မှန်ကန်သော ပမာဏထည့်ပါ';
+          return context.tr('မှန်ကန်သော ပမာဏထည့်ပါ', 'Enter a valid amount');
         }
         return null;
       },
@@ -105,22 +111,31 @@ class _BillingConfigEditorState extends ConsumerState<BillingConfigEditor> {
     canPop: !_busy,
     child: Scaffold(
       appBar: AppBar(
-        title: Text(widget.plans ? 'Subscription plan' : 'Payment account'),
+        bottom: const LedgerBarRule(),
+        title: Text(
+          widget.plans
+              ? context.tr('အသင်းဝင်အစီအစဉ်', 'Subscription plan')
+              : context.tr('ငွေလက်ခံအကောင့်', 'Payment account'),
+        ),
       ),
       body: Form(
         key: _form,
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            _field(_name, 'Name', max: 80),
+            _field(_name, context.tr('အမည်', 'Name'), max: 80),
             _field(
               _first,
-              widget.plans ? 'Price (MMK)' : 'Account holder name',
+              widget.plans
+                  ? context.tr('ဈေးနှုန်း (ကျပ်)', 'Price (MMK)')
+                  : context.tr('အကောင့်အမည်', 'Account holder name'),
               number: widget.plans,
             ),
             _field(
               _second,
-              widget.plans ? 'Duration (days)' : 'Account number',
+              widget.plans
+                  ? context.tr('သက်တမ်း (ရက်)', 'Duration (days)')
+                  : context.tr('အကောင့်နံပါတ်', 'Account number'),
               number: widget.plans,
               limit: widget.plans ? 1095 : null,
             ),
@@ -132,13 +147,21 @@ class _BillingConfigEditorState extends ConsumerState<BillingConfigEditor> {
               maxLines: 5,
               decoration: InputDecoration(
                 labelText: widget.plans
-                    ? 'Description / included features'
-                    : 'Payment instructions',
+                    ? context.tr(
+                        'အသေးစိတ်အချက်အလက်',
+                        'Description / included features',
+                      )
+                    : context.tr(
+                        'ငွေလွှဲရန် ညွှန်ကြားချက်',
+                        'Payment instructions',
+                      ),
               ),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Available to customers'),
+              title: Text(
+                context.tr('အသုံးပြုခွင့်ပြုမည်', 'Available to customers'),
+              ),
               value: _active,
               onChanged: _busy
                   ? null
@@ -150,7 +173,11 @@ class _BillingConfigEditorState extends ConsumerState<BillingConfigEditor> {
             const SizedBox(height: 16),
             FilledButton(
               onPressed: _busy ? null : withLightImpact(_save),
-              child: Text(_busy ? 'သိမ်းနေပါသည်…' : 'သိမ်းမည်'),
+              child: Text(
+                _busy
+                    ? context.tr('သိမ်းနေပါသည်…', 'Saving…')
+                    : context.tr('သိမ်းမည်', 'Save'),
+              ),
             ),
           ],
         ),

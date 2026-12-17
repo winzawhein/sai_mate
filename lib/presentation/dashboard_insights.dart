@@ -1,12 +1,17 @@
+import 'package:sai_mate/core/ledger_language.dart';
+
+import '../core/app_style.dart';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../domain/shop_models.dart';
 
-const _lime = Color(0xFFA5EF55);
-const _yellow = Color(0xFFFFEA4D);
-const _ink = Color(0xFF101010);
-String _money(int amount) => '${NumberFormat('#,##0').format(amount)} Ks';
+const _lime = Color(0xffb51d19);
+const _yellow = Color(0xffd39b3c);
+
+String _money(BuildContext context, int amount) =>
+    '${NumberFormat('#,##0').format(amount)} ${context.currency}';
 
 class DashboardMetric extends StatelessWidget {
   const DashboardMetric({
@@ -16,62 +21,82 @@ class DashboardMetric extends StatelessWidget {
     required this.value,
     required this.color,
     required this.icon,
+    this.featured = false,
   });
   final String title, subtitle;
   final int value;
   final Color color;
   final IconData icon;
+  final bool featured;
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(15),
-    decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(18),
-      boxShadow: const [
-        BoxShadow(color: Color(0x55000000), offset: Offset(4, 5)),
-      ],
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                title,
-                style: const TextStyle(
-                  color: _ink,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
+    padding: EdgeInsets.symmetric(vertical: 10, horizontal: featured ? 0 : 6),
+    decoration: featured ? null : shopPanel(context, radius: 9),
+    child: featured
+        ? Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    Text(subtitle, style: const TextStyle(fontSize: 11)),
+                  ],
                 ),
               ),
-            ),
-            CircleAvatar(
-              radius: 13,
-              backgroundColor: _ink,
-              child: Icon(icon, size: 15, color: color),
-            ),
-          ],
-        ),
-        const SizedBox(height: 5),
-        Text(
-          subtitle,
-          style: const TextStyle(color: Color(0xFF39452F), fontSize: 10),
-        ),
-        const SizedBox(height: 25),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            _money(value),
-            style: const TextStyle(
-              color: _ink,
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-            ),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    _money(context, value),
+                    style: const TextStyle(
+                      fontSize: 23,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          )
+        : Column(
+            children: [
+              Icon(
+                icon,
+                color: Theme.of(context).colorScheme.primary,
+                size: 18,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              Text(
+                subtitle,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  fontSize: 10,
+                ),
+              ),
+              const SizedBox(height: 3),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  _money(context, value),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ),
-      ],
-    ),
   );
 }
 
@@ -112,15 +137,16 @@ class DashboardInsights extends StatelessWidget {
     final ranked = units.keys.toList()
       ..sort((a, b) => units[b]!.compareTo(units[a]!));
     final best = ranked.isEmpty ? null : ranked.first;
-    final colors = [_lime, _yellow, const Color(0xFF92929A)];
-    final surface = Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF202020)
-        : const Color(0xFFF1F1F1);
+    final colors = [
+      Theme.of(context).colorScheme.primary,
+      _yellow,
+      const Color(0xFF92929A),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'ငွေပေးချေမှု အမျိုးအစား',
+        Text(
+          context.tr('ငွေပေးချေမှု အမျိုးအစား', 'Payment mix'),
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 16),
@@ -134,18 +160,19 @@ class DashboardInsights extends StatelessWidget {
                 padding: EdgeInsets.only(right: i == 2 ? 0 : 8),
                 child: Container(
                   padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: surface,
-                    borderRadius: BorderRadius.circular(18),
-                    boxShadow: const [
-                      BoxShadow(color: Color(0x33000000), offset: Offset(4, 5)),
-                    ],
-                  ),
+                  decoration: shopPanel(context),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        entry.key,
+                        switch (entry.key) {
+                          'Cash' => context.tr('ငွေသား', 'Cash'),
+                          'Mobile Pay' => context.tr(
+                            'မိုဘိုင်းငွေချေ',
+                            'Mobile Pay',
+                          ),
+                          _ => context.tr('အကြွေး / အခြား', 'Credit / Other'),
+                        },
                         maxLines: 2,
                         style: const TextStyle(fontSize: 10),
                       ),
@@ -178,8 +205,9 @@ class DashboardInsights extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(19),
           decoration: BoxDecoration(
-            color: _yellow,
-            borderRadius: BorderRadius.circular(23),
+            color: Theme.of(context).colorScheme.surfaceContainerHigh,
+            border: Border.all(color: _yellow.withValues(alpha: .45)),
+            borderRadius: BorderRadius.circular(15),
           ),
           child: Row(
             children: [
@@ -187,17 +215,22 @@ class DashboardInsights extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'အရောင်းအများဆုံး ပစ္စည်း',
-                      style: TextStyle(color: _ink, fontSize: 11),
+                    Text(
+                      context.tr('အရောင်းအများဆုံး ပစ္စည်း', 'Best seller'),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontSize: 11,
+                      ),
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      best == null ? 'အရောင်း မရှိသေးပါ' : names[best]!,
+                      best == null
+                          ? context.tr('အရောင်း မရှိသေးပါ', 'No sales yet')
+                          : names[best]!,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: _ink,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.w800,
                         fontSize: 15,
                       ),
@@ -212,11 +245,11 @@ class DashboardInsights extends StatelessWidget {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: _ink,
+                  color: gold,
                   borderRadius: BorderRadius.circular(30),
                 ),
                 child: Text(
-                  '${best == null ? 0 : units[best]} ခု',
+                  '${best == null ? 0 : units[best]} ${context.tr('ခု', 'units')}',
                   style: const TextStyle(color: _lime, fontSize: 12),
                 ),
               ),

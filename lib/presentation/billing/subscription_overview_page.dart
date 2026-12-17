@@ -1,3 +1,7 @@
+import '../widgets/ledger_art.dart';
+
+import 'package:sai_mate/core/ledger_language.dart';
+
 import 'billing_providers.dart';
 
 import 'package:flutter/material.dart';
@@ -17,10 +21,11 @@ class SubscriptionPage extends ConsumerWidget {
     final state = ref.watch(subscriptionOverviewProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Subscription'),
+        bottom: const LedgerBarRule(),
+        title: Text(context.tr('အသင်းဝင်အစီအစဉ်', 'Subscription')),
         actions: [
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: context.tr('ပြန်လည်ရယူရန်', 'Refresh'),
             onPressed: withLightImpact(
               () => ref.invalidate(subscriptionOverviewProvider),
             ),
@@ -38,8 +43,11 @@ class SubscriptionPage extends ConsumerWidget {
               children: [
                 const Icon(Icons.cloud_off_rounded, size: 48),
                 const SizedBox(height: 16),
-                const Text(
-                  'Subscription ကို မဖွင့်နိုင်ပါ။ ဝန်ဆောင်မှု ပြင်ဆင်ပြီးကြောင်းနှင့် အင်တာနက်ချိတ်ဆက်မှု စစ်ဆေးပါ။',
+                Text(
+                  context.tr(
+                    'အသင်းဝင်စာမျက်နှာကို မဖွင့်နိုင်ပါ။ ဝန်ဆောင်မှု ပြင်ဆင်ပြီးကြောင်းနှင့် အင်တာနက်ချိတ်ဆက်မှု စစ်ဆေးပါ။',
+                    'Cannot open subscriptions. Check your connection and service setup.',
+                  ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
@@ -47,7 +55,7 @@ class SubscriptionPage extends ConsumerWidget {
                   onPressed: withLightImpact(
                     () => ref.invalidate(subscriptionOverviewProvider),
                   ),
-                  child: const Text('ပြန်ကြိုးစားမည်'),
+                  child: Text(context.tr('ပြန်ကြိုးစားမည်', 'Retry')),
                 ),
               ],
             ),
@@ -59,7 +67,7 @@ class SubscriptionPage extends ConsumerWidget {
             await ref.read(subscriptionOverviewProvider.future);
           },
           child: ListView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(12),
             physics: const AlwaysScrollableScrollPhysics(),
             children: [
               billingPanel(
@@ -69,19 +77,22 @@ class SubscriptionPage extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.workspace_premium_rounded,
-                          color: Colors.black,
+                          color: Theme.of(context).colorScheme.primary,
                           size: 30,
                         ),
                         const Spacer(),
                         Chip(
                           label: Text(
                             data.active
-                                ? 'ACTIVE'
+                                ? context.tr('သက်တမ်းရှိသည်', 'ACTIVE')
                                 : data.subscription == null
-                                ? 'NO SUBSCRIPTION'
-                                : 'EXPIRED',
+                                ? context.tr(
+                                    'အသင်းမဝင်ရသေးပါ',
+                                    'NO SUBSCRIPTION',
+                                  )
+                                : context.tr('သက်တမ်းကုန်ပြီ', 'EXPIRED'),
                           ),
                         ),
                       ],
@@ -89,9 +100,11 @@ class SubscriptionPage extends ConsumerWidget {
                     const SizedBox(height: 12),
                     Text(
                       data.subscription?['plan_name'] as String? ??
-                          'ဆိုင်အတွက် အစီအစဉ်ရွေးပါ',
+                          context.tr(
+                            'ဆိုင်အတွက် အစီအစဉ်ရွေးပါ',
+                            'Choose a shop plan',
+                          ),
                       style: const TextStyle(
-                        color: Colors.black,
                         fontSize: 22,
                         fontWeight: FontWeight.w800,
                       ),
@@ -99,30 +112,42 @@ class SubscriptionPage extends ConsumerWidget {
                     const SizedBox(height: 8),
                     Text(
                       data.subscription == null
-                          ? 'ငွေပေးချေမှု အတည်ပြုပြီးမှ စတင်ပါမည်။'
-                          : 'သက်တမ်းကုန်ရက် · ${billingDate(data.subscription!['expires_at'])}',
-                      style: const TextStyle(color: Colors.black87),
+                          ? context.tr(
+                              'ငွေပေးချေမှု အတည်ပြုပြီးမှ စတင်ပါမည်။',
+                              'Starts after payment approval.',
+                            )
+                          : '${context.tr('သက်တမ်းကုန်ရက်', 'Expires')} · ${billingDate(context, data.subscription!['expires_at'])}',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
-                color: billingAccent,
               ),
               if (data.pending)
                 billingPanel(
                   context,
-                  const ListTile(
+                  ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: Icon(Icons.hourglass_top_rounded),
-                    title: Text('စစ်ဆေးနေပါသည်'),
+                    title: Text(context.tr('စစ်ဆေးနေပါသည်', 'Pending review')),
                     subtitle: Text(
-                      'ငွေလွှဲပြေစာ ပို့ပြီးပါပြီ။ ထပ်မံငွေလွှဲရန် မလိုပါ။ Refresh နှိပ်ပြီး အခြေအနေကြည့်နိုင်ပါသည်။',
+                      context.tr(
+                        'ငွေလွှဲပြေစာ ပို့ပြီးပါပြီ။ ထပ်မံငွေလွှဲရန် မလိုပါ။ ပြန်လည်ရယူရန် နှိပ်ပြီး အခြေအနေကြည့်နိုင်ပါသည်။',
+                        'Slip sent. No further payment is needed. Refresh to check progress.',
+                      ),
                     ),
                   ),
                 ),
               if (!data.owner)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(bottom: 16),
-                  child: Text('ဆိုင်ပိုင်ရှင်သာ subscription ဝယ်ယူနိုင်ပါသည်။'),
+                  child: Text(
+                    context.tr(
+                      'ဆိုင်ပိုင်ရှင်သာ အသင်းဝင်အစီအစဉ် ဝယ်ယူနိုင်ပါသည်။',
+                      'Only shop owners can subscribe.',
+                    ),
+                  ),
                 ),
               if (data.reviewer)
                 billingPanel(
@@ -132,7 +157,12 @@ class SubscriptionPage extends ConsumerWidget {
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.fact_check_outlined),
-                        title: const Text('Payment review'),
+                        title: Text(
+                          context.tr(
+                            'ငွေပေးချေမှု စစ်ဆေးရန်',
+                            'Payment review',
+                          ),
+                        ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: withLightImpact(
                           () => Navigator.push(
@@ -146,7 +176,12 @@ class SubscriptionPage extends ConsumerWidget {
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.tune),
-                        title: const Text('Plans & payment accounts'),
+                        title: Text(
+                          context.tr(
+                            'အစီအစဉ်နှင့် ငွေလက်ခံအကောင့်',
+                            'Plans & payment accounts',
+                          ),
+                        ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: withLightImpact(
                           () => Navigator.push(
@@ -160,16 +195,19 @@ class SubscriptionPage extends ConsumerWidget {
                     ],
                   ),
                 ),
-              const Text(
-                'အစီအစဉ်များ',
+              Text(
+                context.tr('အစီအစဉ်များ', 'Plans'),
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 16),
               if (data.plans.isEmpty || data.methods.isEmpty)
                 billingPanel(
                   context,
-                  const Text(
-                    'အစီအစဉ်နှင့် ငွေလက်ခံအကောင့်များ ပြင်ဆင်နေပါသည်။ ငွေလွှဲခြင်း မပြုသေးပါနှင့်။',
+                  Text(
+                    context.tr(
+                      'အစီအစဉ်နှင့် ငွေလက်ခံအကောင့်များ ပြင်ဆင်နေပါသည်။ ငွေလွှဲခြင်း မပြုသေးပါနှင့်။',
+                      'Plans and payment accounts are being set up. Please wait before transferring funds.',
+                    ),
                   ),
                 ),
               for (final plan in data.plans)
@@ -186,10 +224,12 @@ class SubscriptionPage extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      Text('${plan['duration_days']} ရက်'),
+                      Text(
+                        '${plan['duration_days']} ${context.tr('ရက်', 'days')}',
+                      ),
                       const SizedBox(height: 12),
                       Text(
-                        billingMoney(plan['price']),
+                        billingMoney(context, plan['price']),
                         style: const TextStyle(
                           fontSize: 28,
                           fontWeight: FontWeight.w900,
@@ -222,7 +262,9 @@ class SubscriptionPage extends ConsumerWidget {
                                   ref.invalidate(subscriptionOverviewProvider);
                                 }),
                           child: Text(
-                            data.active ? 'သက်တမ်းတိုးမည်' : 'ရွေးချယ်မည်',
+                            data.active
+                                ? context.tr('သက်တမ်းတိုးမည်', 'Renew')
+                                : context.tr('ရွေးချယ်မည်', 'Select'),
                           ),
                         ),
                       ),
@@ -231,9 +273,9 @@ class SubscriptionPage extends ConsumerWidget {
                 ),
               Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'ငွေပေးချေမှု မှတ်တမ်း',
+                      context.tr('ငွေပေးချေမှု မှတ်တမ်း', 'Payment history'),
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
@@ -250,14 +292,16 @@ class SubscriptionPage extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    child: const Text('အားလုံး'),
+                    child: Text(context.tr('အားလုံး', 'All')),
                   ),
                 ],
               ),
               if (data.payments.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(16),
-                  child: Text('ငွေပေးချေမှု မရှိသေးပါ။'),
+                  child: Text(
+                    context.tr('ငွေပေးချေမှု မရှိသေးပါ။', 'No payments yet.'),
+                  ),
                 ),
               for (final payment in data.payments.take(5))
                 PaymentCard(payment: payment),

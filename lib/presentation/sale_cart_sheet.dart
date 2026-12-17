@@ -1,3 +1,9 @@
+import 'package:sai_mate/core/app_error.dart';
+import 'package:sai_mate/core/ledger_language.dart';
+import 'package:sai_mate/presentation/widgets/ledger_art.dart';
+
+import 'catalog/product_widgets.dart';
+import '../core/app_style.dart';
 import 'press_feedback.dart';
 
 import 'package:flutter/material.dart';
@@ -8,8 +14,7 @@ import '../domain/shop_models.dart';
 import 'shop_controller.dart';
 import 'form_chrome.dart';
 
-const _green = Color(0xFFA5EF55);
-const _ink = Color(0xFF18212B);
+const _green = Color(0xffb51d19);
 
 class SaleCartController extends StateNotifier<List<CartLine>> {
   SaleCartController() : super(const []);
@@ -104,10 +109,10 @@ class SaleCartSheet extends ConsumerWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.fromLTRB(20, 20, 12, 0),
                     child: FormHeading(
-                      title: 'အရောင်း Cart',
+                      title: context.tr('အရောင်းစာရင်း', 'Sale cart'),
                       icon: Icons.shopping_bag_rounded,
                     ),
                   ),
@@ -118,15 +123,15 @@ class SaleCartSheet extends ConsumerWidget {
                       initialValue: null,
                       isExpanded: true,
                       menuMaxHeight: 360,
-                      decoration: const InputDecoration(
-                        labelText: 'ပစ္စည်းထည့်ရန်',
+                      decoration: InputDecoration(
+                        labelText: context.tr('ပစ္စည်းထည့်ရန်', 'Add item'),
                       ),
                       items: availableProducts.values
                           .map(
                             (product) => DropdownMenuItem(
                               value: product.id,
                               child: Text(
-                                '${product.name} · ${product.stock} ကျန်',
+                                '${product.name} · ${product.stock} ${context.tr('ကျန်', 'left')}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -144,8 +149,11 @@ class SaleCartSheet extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: cart.isEmpty
-                        ? const CartEmptyState(
-                            message: 'ရောင်းမည့်ပစ္စည်း ထည့်ပါ',
+                        ? CartEmptyState(
+                            message: context.tr(
+                              'ရောင်းမည့်ပစ္စည်း ထည့်ပါ',
+                              'Add items to sell',
+                            ),
                           )
                         : ListView.separated(
                             shrinkWrap: true,
@@ -160,19 +168,17 @@ class SaleCartSheet extends ConsumerWidget {
                   ),
                   Container(
                     padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surfaceContainerHigh,
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(24),
-                      ),
-                    ),
+                    decoration: shopPanel(context, radius: 12),
                     child: Column(
                       children: [
                         if (credit)
                           DropdownButtonFormField<String>(
                             initialValue: ref.watch(saleCustomerProvider),
-                            decoration: const InputDecoration(
-                              labelText: 'အကြွေးယူသည့် ဖောက်သည်',
+                            decoration: InputDecoration(
+                              labelText: context.tr(
+                                'အကြွေးယူသည့် ဖောက်သည်',
+                                'Customer',
+                              ),
                             ),
                             items: (shop?.customers ?? const <Customer>[])
                                 .map(
@@ -188,8 +194,13 @@ class SaleCartSheet extends ConsumerWidget {
                           ),
                         Row(
                           children: [
-                            const Expanded(
-                              child: Text('အကြွေးဖြင့် ရောင်းမည်'),
+                            Expanded(
+                              child: Text(
+                                context.tr(
+                                  'အကြွေးဖြင့် ရောင်းမည်',
+                                  'Credit sale',
+                                ),
+                              ),
                             ),
                             Switch(
                               value: credit,
@@ -206,16 +217,18 @@ class SaleCartSheet extends ConsumerWidget {
                         if (!credit) ...[
                           SegmentedButton<String>(
                             showSelectedIcon: false,
-                            segments: const [
+                            segments: [
                               ButtonSegment(
                                 value: 'cash',
                                 icon: Icon(Icons.payments_rounded),
-                                label: Text('ငွေသား'),
+                                label: Text(context.tr('ငွေသား', 'Cash')),
                               ),
                               ButtonSegment(
                                 value: 'mobile',
                                 icon: Icon(Icons.phone_android_rounded),
-                                label: Text('Mobile Pay'),
+                                label: Text(
+                                  context.tr('မိုဘိုင်းငွေချေ', 'Mobile Pay'),
+                                ),
                               ),
                             ],
                             selected: {paymentMethod},
@@ -231,9 +244,9 @@ class SaleCartSheet extends ConsumerWidget {
                         ],
                         TextField(
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                            labelText: 'လျှော့စျေး',
-                            prefixText: 'Ks ',
+                          decoration: InputDecoration(
+                            labelText: context.tr('လျှော့စျေး', 'Discount'),
+                            prefixText: '${context.currency} ',
                           ),
                           onChanged: (value) =>
                               ref.read(saleDiscountProvider.notifier).state =
@@ -243,9 +256,9 @@ class SaleCartSheet extends ConsumerWidget {
                           const SizedBox(height: 10),
                           TextField(
                             keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(
-                              labelText: 'လက်ခံရရှိငွေ',
-                              prefixText: 'Ks ',
+                            decoration: InputDecoration(
+                              labelText: context.tr('လက်ခံရရှိငွေ', 'Received'),
+                              prefixText: '${context.currency} ',
                             ),
                             onChanged: (value) =>
                                 ref.read(saleReceivedProvider.notifier).state =
@@ -253,17 +266,26 @@ class SaleCartSheet extends ConsumerWidget {
                           ),
                         ],
                         const SizedBox(height: 12),
+                        _ReceiptAmount(
+                          label: context.tr(
+                            'လျှော့စျေးမပါ စုစုပေါင်း',
+                            'Subtotal',
+                          ),
+                          value:
+                              '${NumberFormat('#,##0').format(subtotal)} ${context.currency}',
+                        ),
+                        const DoubleRule(),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
-                              'စုစုပေါင်း',
+                            Text(
+                              context.tr('စုစုပေါင်း', 'Total'),
                               style: TextStyle(fontWeight: FontWeight.w700),
                             ),
                             Text(
-                              '${NumberFormat('#,##0').format(total)} Ks',
-                              style: const TextStyle(
-                                color: _ink,
+                              '${NumberFormat('#,##0').format(total)} ${context.currency}',
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.primary,
                                 fontSize: 20,
                                 fontWeight: FontWeight.w900,
                               ),
@@ -275,11 +297,11 @@ class SaleCartSheet extends ConsumerWidget {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text('ပြန်အမ်းငွေ'),
+                              Text(context.tr('ပြန်အမ်းငွေ', 'Change')),
                               Text(
-                                '${NumberFormat('#,##0').format(change)} Ks',
-                                style: const TextStyle(
-                                  color: _green,
+                                '${NumberFormat('#,##0').format(change)} ${context.currency}',
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.primary,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
@@ -291,7 +313,6 @@ class SaleCartSheet extends ConsumerWidget {
                           width: double.infinity,
                           child: FilledButton(
                             style: FilledButton.styleFrom(
-                              backgroundColor: _green,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
                                 vertical: 15,
@@ -314,7 +335,9 @@ class SaleCartSheet extends ConsumerWidget {
                                       paymentMethod,
                                     ),
                             ),
-                            child: const Text('အရောင်းအတည်ပြုမည်'),
+                            child: Text(
+                              context.tr('အရောင်းအတည်ပြုမည်', 'Confirm sale'),
+                            ),
                           ),
                         ),
                       ],
@@ -344,7 +367,9 @@ class SaleCartSheet extends ConsumerWidget {
     try {
       final customer = ref.read(saleCustomerProvider);
       if (credit && customer == null) {
-        throw const FormatException('ဖောက်သည်ရွေးချယ်ပါ');
+        throw FormatException(
+          context.tr('ဖောက်သည်ရွေးချယ်ပါ', 'Select a customer'),
+        );
       }
       await ref
           .read(shopProvider.notifier)
@@ -358,8 +383,10 @@ class SaleCartSheet extends ConsumerWidget {
       if (!context.mounted) return;
       navigator.pop();
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('အရောင်းပြီးမြောက်ပါပြီ ✓'),
+        SnackBar(
+          content: Text(
+            context.tr('အရောင်းပြီးမြောက်ပါပြီ ✓', 'Sale recorded ✓'),
+          ),
           backgroundColor: _green,
         ),
       );
@@ -384,7 +411,7 @@ class SaleCartSheet extends ConsumerWidget {
       if (!context.mounted) return;
       messenger.showSnackBar(
         SnackBar(
-          content: Text(error.toString()),
+          content: Text(AppErrorMessage.from(error, english: context.english)),
           backgroundColor: Colors.red.shade800,
         ),
       );
@@ -411,9 +438,9 @@ class SaleReceiptSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final format = NumberFormat('#,##0');
     final methodLabel = switch (paymentMethod) {
-      'credit' => 'အကြွေး',
-      'mobile' => 'Mobile Pay',
-      _ => 'ငွေသား',
+      'credit' => context.tr('အကြွေး', 'Credit'),
+      'mobile' => context.tr('မိုဘိုင်းငွေချေ', 'Mobile Pay'),
+      _ => context.tr('ငွေသား', 'Cash'),
     };
     return Padding(
       padding: const EdgeInsets.fromLTRB(22, 4, 22, 24),
@@ -421,14 +448,11 @@ class SaleReceiptSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const CircleAvatar(
-            radius: 28,
-            backgroundColor: Color(0xFFE1F3E9),
-            child: Icon(Icons.check_rounded, color: _green, size: 32),
-          ),
+          const LedgerBrand(action: Icon(Icons.check_circle_outline)),
+          const DoubleRule(),
           const SizedBox(height: 12),
-          const Text(
-            'အရောင်းပြီးမြောက်ပါပြီ',
+          Text(
+            context.tr('အရောင်းပြီးမြောက်ပါပြီ', 'Sale complete'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
           ),
@@ -452,32 +476,36 @@ class SaleReceiptSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          _ReceiptAmount(label: 'ပေးချေမှု', value: methodLabel),
+          const DoubleRule(),
+          _ReceiptAmount(
+            label: context.tr('ပေးချေမှု', 'Payment'),
+            value: methodLabel,
+          ),
           if (discount > 0)
             _ReceiptAmount(
-              label: 'လျှော့စျေး',
-              value: '${format.format(discount)} Ks',
+              label: context.tr('လျှော့စျေး', 'Discount'),
+              value: '${format.format(discount)} ${context.currency}',
             ),
           _ReceiptAmount(
-            label: 'စုစုပေါင်း',
-            value: '${format.format(total)} Ks',
+            label: context.tr('စုစုပေါင်း', 'Total'),
+            value: '${format.format(total)} ${context.currency}',
             strong: true,
           ),
           if (paymentMethod == 'cash') ...[
             _ReceiptAmount(
-              label: 'လက်ခံငွေ',
-              value: '${format.format(received)} Ks',
+              label: context.tr('လက်ခံငွေ', 'Received'),
+              value: '${format.format(received)} ${context.currency}',
             ),
             _ReceiptAmount(
-              label: 'ပြန်အမ်းငွေ',
-              value: '${format.format(change)} Ks',
+              label: context.tr('ပြန်အမ်းငွေ', 'Change'),
+              value: '${format.format(change)} ${context.currency}',
               strong: true,
             ),
           ],
           const SizedBox(height: 16),
           FilledButton(
             onPressed: withLightImpact(() => Navigator.pop(context)),
-            child: const Text('ပြီးပါပြီ'),
+            child: Text(context.tr('ပြီးပါပြီ', 'Done')),
           ),
         ],
       ),
@@ -499,11 +527,12 @@ class _ReceiptAmount extends StatelessWidget {
     child: Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label),
+        Expanded(child: Text(label)),
+        const SizedBox(width: 12),
         Text(
           value,
           style: TextStyle(
-            color: strong ? _green : null,
+            color: strong ? Theme.of(context).colorScheme.primary : null,
             fontWeight: strong ? FontWeight.w900 : FontWeight.w600,
           ),
         ),
@@ -518,11 +547,27 @@ class CartLineTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => Material(
     color: Theme.of(context).colorScheme.surfaceContainerHigh,
-    borderRadius: BorderRadius.circular(16),
+    borderRadius: BorderRadius.circular(10),
     child: Padding(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: Row(
         children: [
+          SizedBox(
+            width: 36,
+            height: 36,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(7),
+              child: line.product.imageUrl != null
+                  ? Image.network(
+                      line.product.imageUrl!,
+                      fit: BoxFit.cover,
+                      cacheWidth: 96,
+                      errorBuilder: (_, _, _) => const ProductImageFallback(),
+                    )
+                  : const ProductImageFallback(),
+            ),
+          ),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -532,8 +577,11 @@ class CartLineTile extends ConsumerWidget {
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 Text(
-                  '${NumberFormat('#,##0').format(line.total)} Ks',
-                  style: const TextStyle(color: _green),
+                  '${NumberFormat('#,##0').format(line.product.salePrice)} ${context.currency} / ${context.tr('ခု', 'unit')}',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -544,7 +592,7 @@ class CartLineTile extends ConsumerWidget {
                   .read(saleCartProvider.notifier)
                   .change(line.product.id, line.quantity - 1),
             ),
-            icon: const Icon(Icons.remove_circle_outline),
+            icon: const Icon(Icons.remove_rounded),
           ),
           Text(
             '${line.quantity}',
@@ -558,7 +606,11 @@ class CartLineTile extends ConsumerWidget {
                         .read(saleCartProvider.notifier)
                         .change(line.product.id, line.quantity + 1),
             ),
-            icon: const Icon(Icons.add_circle, color: _green),
+            icon: const Icon(Icons.add_rounded),
+          ),
+          Text(
+            '${NumberFormat('#,##0').format(line.total)} ${context.currency}',
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
           ),
         ],
       ),
